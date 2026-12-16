@@ -72,9 +72,12 @@ public class YapayZekaAsistani
             Mağazanın stoktaki ürünleri:
             {urunListesi}
 
-            Sadece bu listedeki ürünleri kullanarak bütçeyi aşmayan, birbiriyle uyumlu bir sistem öner
-            (işlemci soketine dikkat et). Her parçayı listedeki adıyla ve fiyatıyla yaz, en sonda toplam fiyatı ver
-            ve seçimini 2-3 cümleyle açıkla. Listede olmayan ama gereken bir parça varsa (anakart gibi) bunu ayrıca belirt.
+            Sadece bu listedeki ürünleri kullanarak bütçeyi aşmayan, birbiriyle uyumlu bir sistem öner.
+            Uyumluluk kuralları: işlemcinin soketi anakartın soketiyle aynı olmalı (ör. AM5 işlemci + AM5 anakart),
+            RAM tipi anakartın desteklediği tiple aynı olmalı (DDR4 / DDR5), güç kaynağı ekran kartına yetmeli.
+            Mümkünse işlemci, anakart, RAM, ekran kartı, depolama, güç kaynağı ve kasa öner; amaca gerek yoksa ekran kartını atlayabilirsin.
+            Her parçayı listedeki adıyla ve fiyatıyla ayrı satırda yaz, en sonda toplam fiyatı ver
+            ve seçimini 2-3 cümleyle açıkla. Bütçe yetmiyorsa bunu açıkça söyle ve en yakın sistemi öner.
             """;
 
         return await _servis.YanitAlAsync(SistemTalimati, mesaj, iptal);

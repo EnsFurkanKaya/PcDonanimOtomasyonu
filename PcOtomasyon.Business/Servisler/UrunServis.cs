@@ -17,6 +17,16 @@ public class UrunServis : TemelServis<Urun>
         base.Ekle(urun);
     }
 
+    public override void Guncelle(Urun urun)
+    {
+        ArgumentNullException.ThrowIfNull(urun);
+        // Düzenleme ekranında kategori/marka değişmiş olabilir; eski nesneler
+        // kayda karışmasın diye sadece Id'ler kullanılır.
+        urun.Kategori = null;
+        urun.Marka = null;
+        base.Guncelle(urun);
+    }
+
     protected override void KurallariKontrolEt(PcOtomasyonContext db, Urun urun, bool yeniKayit)
     {
         if (!db.Kategoriler.Any(k => k.Id == urun.KategoriId))

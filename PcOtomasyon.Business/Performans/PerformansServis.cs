@@ -75,7 +75,30 @@ public class PerformansServis
             Seviye = SeviyeBul(toplam),
             Darbogaz = durum,
             DarbogazNotu = not,
-            Uyarilar = uyarilar
+            Uyarilar = uyarilar,
+            Kullanimlar = KullanimlariBul(islemci, ekranKarti, ram, islemciPuani, ekranKartiPuani, ramPuani)
+        };
+    }
+
+    /// <summary>
+    /// Puanlara ve teknik özelliklere göre sistemin hangi işler için uygun olduğunu belirler.
+    /// Eşikler yaklaşık değerlerdir; amaç kullanıcıya hızlı bir fikir vermektir.
+    /// </summary>
+    private static List<KullanimUygunlugu> KullanimlariBul(Islemci islemci, EkranKarti ekranKarti, Ram ram,
+        int cpu, int gpu, int ramPuani)
+    {
+        static Uygunluk Esik(bool uygun, bool kismen) =>
+            uygun ? Uygunluk.Uygun : kismen ? Uygunluk.Kismen : Uygunluk.UygunDegil;
+
+        return new List<KullanimUygunlugu>
+        {
+            new("Ofis ve günlük kullanım", Uygunluk.Uygun),
+            new("1080p oyun", Esik(gpu >= 30, gpu >= 20)),
+            new("1440p oyun", Esik(gpu >= 55 && cpu >= 50, gpu >= 40)),
+            new("4K oyun", Esik(gpu >= 85 && cpu >= 60, gpu >= 70)),
+            new("Canlı yayın (oyun + yayın)", Esik(cpu >= 65 && ram.KapasiteGb >= 32, cpu >= 50 && ram.KapasiteGb >= 16)),
+            new("Video düzenleme ve 3D render", Esik(cpu >= 80 && ram.KapasiteGb >= 32, cpu >= 60 && ram.KapasiteGb >= 16)),
+            new("Yapay zeka / makine öğrenmesi", Esik(ekranKarti.VramGb >= 16 && ram.KapasiteGb >= 32, ekranKarti.VramGb >= 12))
         };
     }
 

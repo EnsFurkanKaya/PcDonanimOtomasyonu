@@ -9,6 +9,16 @@ public enum DarbogazDurumu
     EkranKartiDarbogazi
 }
 
+/// <summary>Bir kullanım amacı için sistemin uygunluğu (ör. "4K oyun": Kismen).</summary>
+public enum Uygunluk
+{
+    Uygun,
+    Kismen,
+    UygunDegil
+}
+
+public record KullanimUygunlugu(string Kullanim, Uygunluk Durum);
+
 /// <summary>Sistem analizi ekranında gösterilecek tüm sonuçlar.</summary>
 public class AnalizSonucu
 {
@@ -33,4 +43,7 @@ public class AnalizSonucu
 
     /// <summary>Ek uyarılar (düşük RAM gibi).</summary>
     public List<string> Uyarilar { get; init; } = new();
+
+    /// <summary>Ofis, oyun, render gibi kullanım amaçlarına uygunluk listesi.</summary>
+    public List<KullanimUygunlugu> Kullanimlar { get; init; } = new();
 }
