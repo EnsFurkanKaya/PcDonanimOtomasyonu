@@ -29,7 +29,7 @@ public static class UygulamaAyarlari
 
     public static string? GeminiApiAnahtari => Ayarlar["Gemini:ApiAnahtari"];
 
-    public static string GeminiModel => Ayarlar["Gemini:Model"] ?? "gemini-2.5-flash";
+    public static string GeminiModel => Ayarlar["Gemini:Model"] ?? "gemini-3.5-flash-lite";
 
     private static IConfigurationRoot Yukle()
     {

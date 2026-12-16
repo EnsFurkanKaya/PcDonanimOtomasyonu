@@ -1,0 +1,60 @@
+using PcOtomasyon.DataAccess;
+using PcOtomasyon.Entities;
+
+namespace PcOtomasyon.Business;
+
+public class UrunServis : TemelServis<Urun>
+{
+    protected override IRepository<Urun> RepoOlustur(PcOtomasyonContext db) => new UrunRepository(db);
+
+    public override void Ekle(Urun urun)
+    {
+        ArgumentNullException.ThrowIfNull(urun);
+        // Kategori ve marka Id ile bağlanır; nesneleri dolu gelirse
+        // veritabanına ikinci kez eklenmeye çalışılmasın diye temizlenir.
+        urun.Kategori = null;
+        urun.Marka = null;
+        base.Ekle(urun);
+    }
+
+    protected override void KurallariKontrolEt(PcOtomasyonContext db, Urun urun, bool yeniKayit)
+    {
+        if (!db.Kategoriler.Any(k => k.Id == urun.KategoriId))
+            throw new IsKuraliException("Lütfen geçerli bir kategori seçin.");
+        if (!db.Markalar.Any(m => m.Id == urun.MarkaId))
+            throw new IsKuraliException("Lütfen geçerli bir marka seçin.");
+        if (db.Urunler.Any(u => u.Ad == urun.Ad && u.MarkaId == urun.MarkaId && u.Id != urun.Id))
+            throw new IsKuraliException("Bu markada aynı adlı bir ürün zaten kayıtlı.");
+    }
+
+    protected override void SilmeKontrolu(PcOtomasyonContext db, Urun urun)
+    {
+        if (db.SatisDetaylari.Any(d => d.UrunId == urun.Id))
+            throw new IsKuraliException(
+                "Bu ürün geçmiş satışlarda kullanılmış, silinemez. İsterseniz stoğunu sıfırlayabilirsiniz.");
+        if (db.SistemAnalizleri.Any(a => a.IslemciId == urun.Id || a.EkranKartiId == urun.Id || a.RamId == urun.Id))
+            throw new IsKuraliException("Bu ürün kayıtlı bir sistem analizinde kullanılıyor, silinemez.");
+    }
+
+    public List<Urun> KritikStoktakiler()
+    {
+        using var db = new PcOtomasyonContext();
+        return new UrunRepository(db).KritikStoktakiler();
+    }
+
+    /// <summary>Stokta olan belirli türdeki ürünler. Örnek: GetirTure&lt;Islemci&gt;()</summary>
+    public List<TUrun> GetirTure<TUrun>() where TUrun : Urun
+    {
+        using var db = new PcOtomasyonContext();
+        return new UrunRepository(db).GetirTure<TUrun>();
+    }
+
+    /// <summary>Tedarikçiden mal gelince stok artırma.</summary>
+    public void StokEkle(int urunId, int adet)
+    {
+        using var db = new PcOtomasyonContext();
+        var urun = db.Urunler.Find(urunId) ?? throw new IsKuraliException("Ürün bulunamadı.");
+        urun.StokEkle(adet);
+        GuvenliKaydet(db.SaveChanges);
+    }
+}

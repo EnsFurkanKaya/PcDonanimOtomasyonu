@@ -29,7 +29,11 @@ public class Repository<T> : IRepository<T> where T : BaseEntity
 
     public void Ekle(T varlik) => Tablo.Add(varlik);
 
-    public void Guncelle(T varlik) => Tablo.Update(varlik);
+    /// <summary>
+    /// Sadece verilen kaydı "değişti" olarak işaretler. Update() kullanılsaydı
+    /// bağlı nesneler (ürünün kategorisi, markası...) de gereksiz yere güncellenirdi.
+    /// </summary>
+    public void Guncelle(T varlik) => Context.Entry(varlik).State = EntityState.Modified;
 
     public void Sil(T varlik) => Tablo.Remove(varlik);
 
