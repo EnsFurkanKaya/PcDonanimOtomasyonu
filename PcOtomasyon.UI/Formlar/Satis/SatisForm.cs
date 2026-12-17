@@ -35,6 +35,7 @@ public partial class SatisForm : XtraForm
     private readonly MusteriServis _musteriServis = new();
     private readonly SatisServis _satisServis = new();
     private readonly BindingList<SepetSatiri> _sepet = new();
+    private readonly SimpleButton _btnSistemTopla = new() { Text = "🧩 Sistem Topla (parça parça)", Dock = DockStyle.Right };
 
     public SatisForm()
     {
@@ -57,6 +58,22 @@ public partial class SatisForm : XtraForm
         EkleDugmesiniHazirla();
         SepetDugmeleriniHazirla();
 
+        // Slot slot sistem toplama sihirbazını açan düğme (bilgi panelinin sağında)
+        _btnSistemTopla.ImageOptions.SvgImage = Ikonlar.SistemAnalizi;
+        _btnSistemTopla.ImageOptions.SvgImageSize = new Size(24, 24);
+        _btnSistemTopla.Appearance.Font = new Font(AppearanceObject.DefaultFont, FontStyle.Bold);
+        _btnSistemTopla.Appearance.Options.UseFont = true;
+        _btnSistemTopla.Appearance.BackColor = Color.FromArgb(0, 120, 212);
+        _btnSistemTopla.Appearance.ForeColor = Color.White;
+        _btnSistemTopla.Appearance.Options.UseBackColor = true;
+        _btnSistemTopla.Appearance.Options.UseForeColor = true;
+        _btnSistemTopla.Click += (s, e) => SistemTopla();
+
+        // Bilgi panelinin sağ kenarına yaslanır, öndeki kontrollerin arkasında kalmaz
+        pnlBilgi.Padding = new Padding(0, 10, 14, 10);
+        pnlBilgi.Controls.Add(_btnSistemTopla);
+        _btnSistemTopla.BringToFront();
+
         lkpMusteri.Properties.DisplayMember = "AdSoyad";
         lkpMusteri.Properties.ValueMember = "Id";
         lkpMusteri.Properties.NullText = "Müşteri seçin...";
@@ -71,8 +88,7 @@ public partial class SatisForm : XtraForm
         rgOdeme.EditValue = (int)OdemeTipi.Nakit;
 
         // Başka ekranda ürün, stok ya da müşteri değişince listeler yenilenir
-        Olaylar.VeriDegisti += ListeleriYukle;
-        FormClosed += (s, e) => Olaylar.VeriDegisti -= ListeleriYukle;
+        Olaylar.Abone(this, ListeleriYukle);
     }
 
     // ---------- "+" ve sepet düğmeleri ----------
@@ -168,6 +184,8 @@ public partial class SatisForm : XtraForm
 
     private void SatisForm_Load(object? sender, EventArgs e)
     {
+        _btnSistemTopla.Width = TextRenderer.MeasureText(_btnSistemTopla.Text, _btnSistemTopla.Appearance.Font).Width + 70;
+
         ListeleriYukle();
         ToplamiGuncelle();
     }
@@ -198,6 +216,33 @@ public partial class SatisForm : XtraForm
 
         Olaylar.VeriDegistiBildir();          // müşteri listesi burada da yenilenir
         lkpMusteri.EditValue = form.KaydedilenId;
+    }
+
+    // ---------- Sistem toplama sihirbazı ----------
+
+    /// <summary>
+    /// Sihirbazı açar. Sepetteki parçalar yuvalara yerleşmiş olarak gelir; sihirbaz kapanınca
+    /// yuvası olan parçalar (işlemci, anakart...) sihirbazdaki seçimle değiştirilir,
+    /// diğer ürünler (monitör, klavye...) sepette kalır.
+    /// </summary>
+    private void SistemTopla()
+    {
+        if (gridUrunler.DataSource is not List<Urun> stok)
+            return;
+
+        using var sihirbaz = new SistemToplamaForm(stok, _sepet.Select(s => s.Urun));
+        if (sihirbaz.ShowDialog(TopLevelControl ?? this) != DialogResult.OK)
+            return;
+
+        foreach (var satir in _sepet.Where(s => SistemToplamaServis.SlotunuBul(s.Urun) is not null).ToList())
+            _sepet.Remove(satir);
+
+        foreach (var urun in sihirbaz.Secilenler.Values)
+            _sepet.Add(new SepetSatiri { Urun = urun, Adet = 1 });
+
+        ToplamiGuncelle();
+        Bildirim.Goster("Sistem sepete eklendi",
+            $"{sihirbaz.Secilenler.Count} parça  •  {sihirbaz.Secilenler.Values.Sum(u => u.Fiyat):c0}");
     }
 
     // ---------- Sepete ekleme ----------

@@ -98,13 +98,13 @@ public static class UyumlulukServis
         => urunler.FirstOrDefault(u => KategoriMi(u, kategori));
 
     /// <summary>Anakart açıklamasının ilk bölümü sokettir: "AM5, DDR5, ATX" → "AM5".</summary>
-    private static string? AnakartSoketi(Urun anakart)
+    internal static string? AnakartSoketi(Urun anakart)
     {
         var ilk = anakart.Aciklama?.Split(',').FirstOrDefault()?.Trim();
         return string.IsNullOrWhiteSpace(ilk) ? null : ilk;
     }
 
-    private static string? AnakartBellekTipi(Urun anakart)
+    internal static string? AnakartBellekTipi(Urun anakart)
     {
         var eslesme = Regex.Match(anakart.Aciklama ?? string.Empty, @"DDR\d", RegexOptions.IgnoreCase);
         return eslesme.Success ? eslesme.Value.ToUpperInvariant() : null;
@@ -118,14 +118,14 @@ public static class UyumlulukServis
         _ => null
     };
 
-    private static int? GucKaynagiWatt(Urun gucKaynagi)
+    internal static int? GucKaynagiWatt(Urun gucKaynagi)
     {
         var eslesme = Regex.Match($"{gucKaynagi.Ad} {gucKaynagi.Aciklama}", @"(\d{3,4})\s*W\b", RegexOptions.IgnoreCase);
         return eslesme.Success ? int.Parse(eslesme.Groups[1].Value) : null;
     }
 
     /// <summary>Ekran kartının gücüne (benchmark) ve işlemciye göre yaklaşık önerilen güç kaynağı.</summary>
-    private static int OnerilenGuc(EkranKarti ekranKarti, Islemci? islemci)
+    public static int OnerilenGuc(EkranKarti ekranKarti, Islemci? islemci)
     {
         int guc = ekranKarti.BenchmarkPuani switch
         {
