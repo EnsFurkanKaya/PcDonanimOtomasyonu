@@ -16,7 +16,8 @@ public partial class UrunListeForm : XtraForm
     public UrunListeForm()
     {
         InitializeComponent();
-        Yetki.SadeceYonetici(btnEkle, btnDuzenle, btnSil, btnStokEkle);   // satış personeli ürünleri sadece görür
+        TopluFiyatDugmesiniEkle();
+        Yetki.SadeceYonetici(btnEkle, btnDuzenle, btnSil, btnStokEkle, _btnTopluFiyat);   // satış personeli ürünleri sadece görür
         GridYardimci.Ayarla(gridView);
         GorselHucreleriAyarla();
 
@@ -100,6 +101,41 @@ public partial class UrunListeForm : XtraForm
     }
 
     private Urun? SeciliUrun() => gridView.GetFocusedRow() as Urun;
+
+    // ---------- Toplu fiyat güncelleme ----------
+
+    private readonly SimpleButton _btnTopluFiyat = new() { Text = "Toplu Fiyat" };
+
+    /// <summary>"Stok Ekle" düğmesinin hemen sağına "Toplu Fiyat" düğmesini ekler, sağdakileri kaydırır.</summary>
+    private void TopluFiyatDugmesiniEkle()
+    {
+        _btnTopluFiyat.Size = btnStokEkle.Size;
+        _btnTopluFiyat.ImageOptions.SvgImage = Ikonlar.Yuzde;
+        _btnTopluFiyat.ImageOptions.SvgImageSize = new Size(16, 16);
+        int kayma = btnStokEkle.Width + (btnYenile.Left - btnStokEkle.Right);
+        foreach (Control kontrol in pnlUst.Controls)
+            if (kontrol.Left > btnStokEkle.Left)
+                kontrol.Left += kayma;
+        _btnTopluFiyat.Location = new Point(btnStokEkle.Left + kayma, btnStokEkle.Top);
+        _btnTopluFiyat.Click += (s, e) => TopluFiyat();
+        pnlUst.Controls.Add(_btnTopluFiyat);
+    }
+
+    private void TopluFiyat()
+    {
+        if (gridUrunler.DataSource is not List<Urun> liste)
+            return;
+        // Kritik stok filtresi açık olsa bile tüm ürünler üzerinden çalışılır
+        List<Urun> tumu = liste;
+        Mesaj.Calistir(() => tumu = _servis.GetirHepsi());
+
+        using var form = new TopluFiyatForm(tumu);
+        if (form.ShowDialog(TopLevelControl ?? this) != DialogResult.OK)
+            return;
+        Olaylar.VeriDegistiBildir();
+        string islem = form.Yuzde >= 0 ? "zam" : "indirim";
+        Bildirim.Goster("Fiyatlar güncellendi", $"{form.GuncellenenSayi} ürüne %{Math.Abs(form.Yuzde):0.#} {islem} uygulandı.");
+    }
 
     private void SatiraGit(int urunId)
     {

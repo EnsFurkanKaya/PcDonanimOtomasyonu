@@ -57,6 +57,12 @@ internal static class Ikonlar
         $"<path fill='{Mor}' d='M14 2 L16.5 10.5 L25 13 L16.5 15.5 L14 24 L11.5 15.5 L3 13 L11.5 10.5 Z'/>" +
         $"<path fill='{Turuncu}' d='M24 18 L25.4 22.6 L30 24 L25.4 25.4 L24 30 L22.6 25.4 L18 24 L22.6 22.6 Z'/>");
 
+    public static SvgImage? Yuzde => Olustur(
+        $"<circle cx='16' cy='16' r='14' fill='{Turuncu}'/>" +
+        "<circle cx='11' cy='11' r='3' fill='none' stroke='#FFFFFF' stroke-width='2.2'/>" +
+        "<circle cx='21' cy='21' r='3' fill='none' stroke='#FFFFFF' stroke-width='2.2'/>" +
+        "<path d='M22 9 L10 23' stroke='#FFFFFF' stroke-width='2.4' stroke-linecap='round'/>");
+
     public static SvgImage? Kullanicilar => Olustur(
         $"<circle cx='12' cy='10' r='5.5' fill='{Mor}'/>" +
         $"<path fill='{Mor}' d='M2 27 C2 20 6 17 12 17 C18 17 22 20 22 27 Z'/>" +

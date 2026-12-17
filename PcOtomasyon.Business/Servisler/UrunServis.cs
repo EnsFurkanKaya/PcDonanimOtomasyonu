@@ -62,6 +62,49 @@ public class UrunServis : TemelServis<Urun>
         return new UrunRepository(db).GetirTure<TUrun>();
     }
 
+    // ---------------------------------------------------------------- Toplu fiyat
+
+    public const decimal EnDusukOran = -90m;
+    public const decimal EnYuksekOran = 300m;
+
+    /// <summary>
+    /// Fiyatı verilen yüzde kadar değiştirir. yuvarla: sonuç en yakın 10 TL'ye yuvarlanır
+    /// (ör. 12.347 → 12.350). Sonuç hiçbir zaman 1 TL'nin altına düşmez.
+    /// </summary>
+    public static decimal YeniFiyatHesapla(decimal fiyat, decimal yuzde, bool yuvarla)
+    {
+        decimal yeni = fiyat * (1 + yuzde / 100m);
+        yeni = yuvarla
+            ? Math.Round(yeni / 10m, MidpointRounding.AwayFromZero) * 10m
+            : Math.Round(yeni, 2, MidpointRounding.AwayFromZero);
+        return Math.Max(1m, yeni);
+    }
+
+    /// <summary>
+    /// Seçilen kategori ve/veya markadaki tüm ürünlerin fiyatını yüzde ile günceller (zam / indirim).
+    /// Filtre verilmezse tüm ürünler etkilenir. Tek işlemde kaydedilir. Etkilenen ürün sayısını döner.
+    /// </summary>
+    public int TopluFiyatGuncelle(int? kategoriId, int? markaId, decimal yuzde, bool yuvarla)
+    {
+        Oturum.YoneticiGerekli("Toplu fiyat güncellemek");
+        if (yuzde == 0)
+            throw new IsKuraliException("Değişim oranı 0 olamaz.");
+        if (yuzde < EnDusukOran || yuzde > EnYuksekOran)
+            throw new IsKuraliException($"Değişim oranı %{EnDusukOran} ile %{EnYuksekOran} arasında olmalı.");
+
+        using var db = new PcOtomasyonContext();
+        var urunler = db.Urunler
+            .Where(u => (kategoriId == null || u.KategoriId == kategoriId) && (markaId == null || u.MarkaId == markaId))
+            .ToList();
+        if (urunler.Count == 0)
+            throw new IsKuraliException("Seçilen kategori ve markada ürün yok.");
+
+        foreach (var urun in urunler)
+            urun.Fiyat = YeniFiyatHesapla(urun.Fiyat, yuzde, yuvarla);
+        GuvenliKaydet(db.SaveChanges);
+        return urunler.Count;
+    }
+
     /// <summary>Tedarikçiden mal gelince stok artırma.</summary>
     public void StokEkle(int urunId, int adet)
     {
