@@ -39,8 +39,7 @@ public partial class SistemAnalizForm : XtraForm
         memoYorum.Text = "Analizden sonra \"Yapay Zeka Yorumu\" düğmesine basarak sistemin " +
                          "hangi kullanım için uygun olduğunu yapay zekaya sorabilirsiniz.";
 
-        Olaylar.VeriDegisti += ListeleriYukle;
-        FormClosed += (s, e) => Olaylar.VeriDegisti -= ListeleriYukle;
+        Olaylar.Abone(this, ListeleriYukle);
     }
 
     private static void ListeAyarla(LookUpEdit liste, string bosYazi)

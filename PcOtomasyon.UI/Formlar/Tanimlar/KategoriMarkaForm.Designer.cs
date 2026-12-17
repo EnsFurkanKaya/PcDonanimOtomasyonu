@@ -17,10 +17,14 @@ namespace PcOtomasyon.UI
 
         private void InitializeComponent()
         {
+            this.chartKategori = new DevExpress.XtraCharts.ChartControl();
             this.grpKategori = new DevExpress.XtraEditors.GroupControl();
             this.gridKategori = new DevExpress.XtraGrid.GridControl();
             this.viewKategori = new DevExpress.XtraGrid.Views.Grid.GridView();
             this.colKategoriAd = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colKategoriUrunSayisi = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colKategoriToplamStok = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colKategoriStokDegeri = new DevExpress.XtraGrid.Columns.GridColumn();
             this.pnlKategori = new DevExpress.XtraEditors.PanelControl();
             this.btnKategoriEkle = new DevExpress.XtraEditors.SimpleButton();
             this.btnKategoriDuzenle = new DevExpress.XtraEditors.SimpleButton();
@@ -29,6 +33,9 @@ namespace PcOtomasyon.UI
             this.gridMarka = new DevExpress.XtraGrid.GridControl();
             this.viewMarka = new DevExpress.XtraGrid.Views.Grid.GridView();
             this.colMarkaAd = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colMarkaUrunSayisi = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colMarkaToplamStok = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colMarkaStokDegeri = new DevExpress.XtraGrid.Columns.GridColumn();
             this.pnlMarka = new DevExpress.XtraEditors.PanelControl();
             this.btnMarkaEkle = new DevExpress.XtraEditors.SimpleButton();
             this.btnMarkaDuzenle = new DevExpress.XtraEditors.SimpleButton();
@@ -45,15 +52,17 @@ namespace PcOtomasyon.UI
             ((System.ComponentModel.ISupportInitialize)(this.viewMarka)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.pnlMarka)).BeginInit();
             this.pnlMarka.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.chartKategori)).BeginInit();
             this.SuspendLayout();
             // 
             // grpKategori
             // 
             this.grpKategori.Controls.Add(this.gridKategori);
+            this.grpKategori.Controls.Add(this.chartKategori);
             this.grpKategori.Controls.Add(this.pnlKategori);
             this.grpKategori.Dock = System.Windows.Forms.DockStyle.Left;
             this.grpKategori.Name = "grpKategori";
-            this.grpKategori.Size = new System.Drawing.Size(520, 600);
+            this.grpKategori.Size = new System.Drawing.Size(560, 600);
             this.grpKategori.Text = "Kategoriler";
             // 
             // gridKategori
@@ -67,19 +76,58 @@ namespace PcOtomasyon.UI
             // viewKategori
             // 
             this.viewKategori.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] {
-            this.colKategoriAd});
+            this.colKategoriAd,
+            this.colKategoriUrunSayisi,
+            this.colKategoriToplamStok,
+            this.colKategoriStokDegeri});
             this.viewKategori.GridControl = this.gridKategori;
             this.viewKategori.Name = "viewKategori";
             this.viewKategori.DoubleClick += new System.EventHandler(this.btnKategoriDuzenle_Click);
+            this.viewKategori.OptionsView.ShowFooter = true;
             // 
             // colKategoriAd
             // 
-            this.colKategoriAd.Caption = "Kategori Adı";
+            this.colKategoriAd.Caption = "Kategori";
             this.colKategoriAd.FieldName = "Ad";
             this.colKategoriAd.Name = "colKategoriAd";
             this.colKategoriAd.Visible = true;
             this.colKategoriAd.VisibleIndex = 0;
-            this.colKategoriAd.Width = 400;
+            this.colKategoriAd.Width = 160;
+            // 
+            // colKategoriUrunSayisi
+            // 
+            this.colKategoriUrunSayisi.Caption = "Ürün Çeşidi";
+            this.colKategoriUrunSayisi.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "UrunSayisi", "{0}")});
+            this.colKategoriUrunSayisi.FieldName = "UrunSayisi";
+            this.colKategoriUrunSayisi.Name = "colKategoriUrunSayisi";
+            this.colKategoriUrunSayisi.Visible = true;
+            this.colKategoriUrunSayisi.VisibleIndex = 1;
+            this.colKategoriUrunSayisi.Width = 90;
+            // 
+            // colKategoriToplamStok
+            // 
+            this.colKategoriToplamStok.Caption = "Toplam Stok";
+            this.colKategoriToplamStok.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "ToplamStok", "{0}")});
+            this.colKategoriToplamStok.FieldName = "ToplamStok";
+            this.colKategoriToplamStok.Name = "colKategoriToplamStok";
+            this.colKategoriToplamStok.Visible = true;
+            this.colKategoriToplamStok.VisibleIndex = 2;
+            this.colKategoriToplamStok.Width = 90;
+            // 
+            // colKategoriStokDegeri
+            // 
+            this.colKategoriStokDegeri.Caption = "Stok Değeri";
+            this.colKategoriStokDegeri.DisplayFormat.FormatString = "c0";
+            this.colKategoriStokDegeri.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
+            this.colKategoriStokDegeri.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "StokDegeri", "{0:c0}")});
+            this.colKategoriStokDegeri.FieldName = "StokDegeri";
+            this.colKategoriStokDegeri.Name = "colKategoriStokDegeri";
+            this.colKategoriStokDegeri.Visible = true;
+            this.colKategoriStokDegeri.VisibleIndex = 3;
+            this.colKategoriStokDegeri.Width = 120;
             // 
             // pnlKategori
             // 
@@ -89,7 +137,7 @@ namespace PcOtomasyon.UI
             this.pnlKategori.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             this.pnlKategori.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlKategori.Name = "pnlKategori";
-            this.pnlKategori.Size = new System.Drawing.Size(520, 52);
+            this.pnlKategori.Size = new System.Drawing.Size(560, 52);
             // 
             // btnKategoriEkle
             // 
@@ -141,19 +189,58 @@ namespace PcOtomasyon.UI
             // viewMarka
             // 
             this.viewMarka.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] {
-            this.colMarkaAd});
+            this.colMarkaAd,
+            this.colMarkaUrunSayisi,
+            this.colMarkaToplamStok,
+            this.colMarkaStokDegeri});
             this.viewMarka.GridControl = this.gridMarka;
             this.viewMarka.Name = "viewMarka";
             this.viewMarka.DoubleClick += new System.EventHandler(this.btnMarkaDuzenle_Click);
+            this.viewMarka.OptionsView.ShowFooter = true;
             // 
             // colMarkaAd
             // 
-            this.colMarkaAd.Caption = "Marka Adı";
+            this.colMarkaAd.Caption = "Marka";
             this.colMarkaAd.FieldName = "Ad";
             this.colMarkaAd.Name = "colMarkaAd";
             this.colMarkaAd.Visible = true;
             this.colMarkaAd.VisibleIndex = 0;
-            this.colMarkaAd.Width = 300;
+            this.colMarkaAd.Width = 160;
+            // 
+            // colMarkaUrunSayisi
+            // 
+            this.colMarkaUrunSayisi.Caption = "Ürün Çeşidi";
+            this.colMarkaUrunSayisi.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "UrunSayisi", "{0}")});
+            this.colMarkaUrunSayisi.FieldName = "UrunSayisi";
+            this.colMarkaUrunSayisi.Name = "colMarkaUrunSayisi";
+            this.colMarkaUrunSayisi.Visible = true;
+            this.colMarkaUrunSayisi.VisibleIndex = 1;
+            this.colMarkaUrunSayisi.Width = 90;
+            // 
+            // colMarkaToplamStok
+            // 
+            this.colMarkaToplamStok.Caption = "Toplam Stok";
+            this.colMarkaToplamStok.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "ToplamStok", "{0}")});
+            this.colMarkaToplamStok.FieldName = "ToplamStok";
+            this.colMarkaToplamStok.Name = "colMarkaToplamStok";
+            this.colMarkaToplamStok.Visible = true;
+            this.colMarkaToplamStok.VisibleIndex = 2;
+            this.colMarkaToplamStok.Width = 90;
+            // 
+            // colMarkaStokDegeri
+            // 
+            this.colMarkaStokDegeri.Caption = "Stok Değeri";
+            this.colMarkaStokDegeri.DisplayFormat.FormatString = "c0";
+            this.colMarkaStokDegeri.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
+            this.colMarkaStokDegeri.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "StokDegeri", "{0:c0}")});
+            this.colMarkaStokDegeri.FieldName = "StokDegeri";
+            this.colMarkaStokDegeri.Name = "colMarkaStokDegeri";
+            this.colMarkaStokDegeri.Visible = true;
+            this.colMarkaStokDegeri.VisibleIndex = 3;
+            this.colMarkaStokDegeri.Width = 120;
             // 
             // pnlMarka
             // 
@@ -195,6 +282,13 @@ namespace PcOtomasyon.UI
             this.btnMarkaSil.Text = "Sil";
             this.btnMarkaSil.Click += new System.EventHandler(this.btnMarkaSil_Click);
             // 
+            // chartKategori
+            // 
+            this.chartKategori.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.chartKategori.Name = "chartKategori";
+            this.chartKategori.Size = new System.Drawing.Size(556, 300);
+            this.chartKategori.TabIndex = 2;
+            // 
             // KategoriMarkaForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -217,17 +311,22 @@ namespace PcOtomasyon.UI
             ((System.ComponentModel.ISupportInitialize)(this.viewMarka)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pnlMarka)).EndInit();
             this.pnlMarka.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.chartKategori)).EndInit();
             this.ResumeLayout(false);
 
         }
 
         #endregion
 
+        private DevExpress.XtraCharts.ChartControl chartKategori;
         private DevExpress.XtraEditors.GroupControl grpKategori;
         private DevExpress.XtraGrid.GridControl gridKategori;
         private DevExpress.XtraGrid.Views.Grid.GridView viewKategori;
         private DevExpress.XtraEditors.PanelControl pnlKategori;
         private DevExpress.XtraGrid.Columns.GridColumn colKategoriAd;
+        private DevExpress.XtraGrid.Columns.GridColumn colKategoriUrunSayisi;
+        private DevExpress.XtraGrid.Columns.GridColumn colKategoriToplamStok;
+        private DevExpress.XtraGrid.Columns.GridColumn colKategoriStokDegeri;
         private DevExpress.XtraEditors.SimpleButton btnKategoriEkle;
         private DevExpress.XtraEditors.SimpleButton btnKategoriDuzenle;
         private DevExpress.XtraEditors.SimpleButton btnKategoriSil;
@@ -236,6 +335,9 @@ namespace PcOtomasyon.UI
         private DevExpress.XtraGrid.Views.Grid.GridView viewMarka;
         private DevExpress.XtraEditors.PanelControl pnlMarka;
         private DevExpress.XtraGrid.Columns.GridColumn colMarkaAd;
+        private DevExpress.XtraGrid.Columns.GridColumn colMarkaUrunSayisi;
+        private DevExpress.XtraGrid.Columns.GridColumn colMarkaToplamStok;
+        private DevExpress.XtraGrid.Columns.GridColumn colMarkaStokDegeri;
         private DevExpress.XtraEditors.SimpleButton btnMarkaEkle;
         private DevExpress.XtraEditors.SimpleButton btnMarkaDuzenle;
         private DevExpress.XtraEditors.SimpleButton btnMarkaSil;

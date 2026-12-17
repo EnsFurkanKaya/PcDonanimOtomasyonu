@@ -39,8 +39,7 @@ public partial class PanoForm : XtraForm
         GridGorunum.StokRozeti(viewKritik, colKStok);
         GridGorunum.BosMesaj(viewKritik, "Kritik stokta ürün yok, tüm stoklar yeterli");
 
-        Olaylar.VeriDegisti += Yukle;
-        FormClosed += (s, e) => Olaylar.VeriDegisti -= Yukle;
+        Olaylar.Abone(this, Yukle);
     }
 
     private void PanoForm_Load(object? sender, EventArgs e) => Yukle();
@@ -63,16 +62,16 @@ public partial class PanoForm : XtraForm
     {
         var ozet = _rapor.PanoOzetiGetir();
 
-        kartBugun.Deger = ozet.BugunkuCiro.ToString("c0");
+        kartBugun.SayarakGoster(ozet.BugunkuCiro, d => d.ToString("c0"));
         kartBugun.AltBilgi = $"{ozet.BugunkuSatisSayisi} satış yapıldı";
 
-        kartAy.Deger = ozet.BuAykiCiro.ToString("c0");
+        kartAy.SayarakGoster(ozet.BuAykiCiro, d => d.ToString("c0"));
         kartAy.AltBilgi = DateTime.Today.ToString("MMMM yyyy") + " toplamı";
 
-        kartStok.Deger = ozet.ToplamStokDegeri.ToString("c0");
+        kartStok.SayarakGoster(ozet.ToplamStokDegeri, d => d.ToString("c0"));
         kartStok.AltBilgi = $"{ozet.UrunCesidi} çeşit, {ozet.ToplamStokAdedi} adet ürün";
 
-        kartKritik.Deger = ozet.KritikStokSayisi.ToString();
+        kartKritik.SayarakGoster(ozet.KritikStokSayisi, d => d.ToString("n0"));
         kartKritik.AltBilgi = ozet.KritikStokSayisi > 0 ? "ürünün stoğu azaldı" : "Tüm stoklar yeterli";
 
         lblAltBaslik.Text = $"{ozet.MusteriSayisi} kayıtlı müşteri  •  Son güncelleme: {DateTime.Now:HH:mm}";
@@ -88,7 +87,7 @@ public partial class PanoForm : XtraForm
         };
         seri.ValueDataMembers.AddRange(nameof(AylikSatisOzeti.Ciro));
         seri.Label.TextPattern = "{V:c0}";
-        seri.View.Color = Mavi;
+        GrafikYardimci.RenkGecisi(seri, Mavi);
 
         GrafikHazirla(chartAylik, seri);
         if (chartAylik.Diagram is XYDiagram diyagram)
@@ -125,7 +124,7 @@ public partial class PanoForm : XtraForm
         };
         seri.ValueDataMembers.AddRange(nameof(UrunSatisOzeti.ToplamAdet));
         seri.Label.TextPattern = "{V} adet";
-        seri.View.Color = Yesil;
+        GrafikYardimci.RenkGecisi(seri, Yesil, yatay: true);
 
         GrafikHazirla(chartEnCok, seri);
         if (chartEnCok.Diagram is XYDiagram diyagram)

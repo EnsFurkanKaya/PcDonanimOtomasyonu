@@ -4,15 +4,6 @@ namespace PcOtomasyon.UI
     {
         private System.ComponentModel.IContainer components = null;
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
-            base.Dispose(disposing);
-        }
-
         #region Component Designer generated code
 
         private void InitializeComponent()
@@ -62,7 +53,6 @@ namespace PcOtomasyon.UI
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(136)))), ((int)(((byte)(229)))));
             this.Controls.Add(this.lblAlt);
             this.Controls.Add(this.lblDeger);
             this.Controls.Add(this.lblBaslik);

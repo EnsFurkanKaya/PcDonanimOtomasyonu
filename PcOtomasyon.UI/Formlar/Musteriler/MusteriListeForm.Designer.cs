@@ -26,16 +26,31 @@ namespace PcOtomasyon.UI
             this.btnPdf = new DevExpress.XtraEditors.SimpleButton();
             this.gridMusteriler = new DevExpress.XtraGrid.GridControl();
             this.gridView = new DevExpress.XtraGrid.Views.Grid.GridView();
-            this.colAd = new DevExpress.XtraGrid.Columns.GridColumn();
-            this.colSoyad = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colAdSoyad = new DevExpress.XtraGrid.Columns.GridColumn();
             this.colTelefon = new DevExpress.XtraGrid.Columns.GridColumn();
             this.colEposta = new DevExpress.XtraGrid.Columns.GridColumn();
             this.colAdres = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSatisSayisi = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colToplamHarcama = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSonAlisveris = new DevExpress.XtraGrid.Columns.GridColumn();
             this.colKayitTarihi = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.grpSatislar = new DevExpress.XtraEditors.GroupControl();
+            this.gridSatislar = new DevExpress.XtraGrid.GridControl();
+            this.viewSatislar = new DevExpress.XtraGrid.Views.Grid.GridView();
+            this.colSFisNo = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSTarih = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSOdeme = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSAdet = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSToplam = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.colSUrunler = new DevExpress.XtraGrid.Columns.GridColumn();
             ((System.ComponentModel.ISupportInitialize)(this.pnlUst)).BeginInit();
             this.pnlUst.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.gridMusteriler)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridView)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grpSatislar)).BeginInit();
+            this.grpSatislar.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.gridSatislar)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.viewSatislar)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlUst
@@ -118,7 +133,7 @@ namespace PcOtomasyon.UI
             this.gridMusteriler.Location = new System.Drawing.Point(0, 52);
             this.gridMusteriler.MainView = this.gridView;
             this.gridMusteriler.Name = "gridMusteriler";
-            this.gridMusteriler.Size = new System.Drawing.Size(1100, 548);
+            this.gridMusteriler.Size = new System.Drawing.Size(1100, 628);
             this.gridMusteriler.TabIndex = 1;
             this.gridMusteriler.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] {
             this.gridView});
@@ -126,36 +141,30 @@ namespace PcOtomasyon.UI
             // gridView
             // 
             this.gridView.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] {
-            this.colAd,
-            this.colSoyad,
+            this.colAdSoyad,
             this.colTelefon,
             this.colEposta,
             this.colAdres,
+            this.colSatisSayisi,
+            this.colToplamHarcama,
+            this.colSonAlisveris,
             this.colKayitTarihi});
             this.gridView.GridControl = this.gridMusteriler;
             this.gridView.Name = "gridView";
             this.gridView.OptionsView.ShowFooter = true;
             this.gridView.DoubleClick += new System.EventHandler(this.gridView_DoubleClick);
+            this.gridView.FocusedRowChanged += new DevExpress.XtraGrid.Views.Base.FocusedRowChangedEventHandler(this.gridView_FocusedRowChanged);
             // 
-            // colAd
+            // colAdSoyad
             // 
-            this.colAd.Caption = "Ad";
-            this.colAd.FieldName = "Ad";
-            this.colAd.Name = "colAd";
-            this.colAd.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
-            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Count, "Ad", "{0} müşteri")});
-            this.colAd.Visible = true;
-            this.colAd.VisibleIndex = 0;
-            this.colAd.Width = 140;
-            // 
-            // colSoyad
-            // 
-            this.colSoyad.Caption = "Soyad";
-            this.colSoyad.FieldName = "Soyad";
-            this.colSoyad.Name = "colSoyad";
-            this.colSoyad.Visible = true;
-            this.colSoyad.VisibleIndex = 1;
-            this.colSoyad.Width = 140;
+            this.colAdSoyad.Caption = "Müşteri";
+            this.colAdSoyad.FieldName = "AdSoyad";
+            this.colAdSoyad.Name = "colAdSoyad";
+            this.colAdSoyad.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Count, "AdSoyad", "{0} müşteri")});
+            this.colAdSoyad.Visible = true;
+            this.colAdSoyad.VisibleIndex = 0;
+            this.colAdSoyad.Width = 170;
             // 
             // colTelefon
             // 
@@ -163,8 +172,8 @@ namespace PcOtomasyon.UI
             this.colTelefon.FieldName = "Telefon";
             this.colTelefon.Name = "colTelefon";
             this.colTelefon.Visible = true;
-            this.colTelefon.VisibleIndex = 2;
-            this.colTelefon.Width = 120;
+            this.colTelefon.VisibleIndex = 1;
+            this.colTelefon.Width = 110;
             // 
             // colEposta
             // 
@@ -172,8 +181,8 @@ namespace PcOtomasyon.UI
             this.colEposta.FieldName = "Eposta";
             this.colEposta.Name = "colEposta";
             this.colEposta.Visible = true;
-            this.colEposta.VisibleIndex = 3;
-            this.colEposta.Width = 200;
+            this.colEposta.VisibleIndex = 2;
+            this.colEposta.Width = 170;
             // 
             // colAdres
             // 
@@ -181,26 +190,151 @@ namespace PcOtomasyon.UI
             this.colAdres.FieldName = "Adres";
             this.colAdres.Name = "colAdres";
             this.colAdres.Visible = true;
-            this.colAdres.VisibleIndex = 4;
-            this.colAdres.Width = 260;
+            this.colAdres.VisibleIndex = 3;
+            this.colAdres.Width = 120;
+            // 
+            // colSatisSayisi
+            // 
+            this.colSatisSayisi.Caption = "Satış Sayısı";
+            this.colSatisSayisi.FieldName = "SatisSayisi";
+            this.colSatisSayisi.Name = "colSatisSayisi";
+            this.colSatisSayisi.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "SatisSayisi", "{0} satış")});
+            this.colSatisSayisi.Visible = true;
+            this.colSatisSayisi.VisibleIndex = 4;
+            this.colSatisSayisi.Width = 90;
+            // 
+            // colToplamHarcama
+            // 
+            this.colToplamHarcama.Caption = "Toplam Harcama";
+            this.colToplamHarcama.DisplayFormat.FormatString = "c0";
+            this.colToplamHarcama.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
+            this.colToplamHarcama.FieldName = "ToplamHarcama";
+            this.colToplamHarcama.Name = "colToplamHarcama";
+            this.colToplamHarcama.Summary.AddRange(new DevExpress.XtraGrid.GridSummaryItem[] {
+            new DevExpress.XtraGrid.GridColumnSummaryItem(DevExpress.Data.SummaryItemType.Sum, "ToplamHarcama", "{0:c0}")});
+            this.colToplamHarcama.Visible = true;
+            this.colToplamHarcama.VisibleIndex = 5;
+            this.colToplamHarcama.Width = 120;
+            // 
+            // colSonAlisveris
+            // 
+            this.colSonAlisveris.Caption = "Son Alışveriş";
+            this.colSonAlisveris.DisplayFormat.FormatString = "dd.MM.yyyy";
+            this.colSonAlisveris.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+            this.colSonAlisveris.FieldName = "SonAlisveris";
+            this.colSonAlisveris.Name = "colSonAlisveris";
+            this.colSonAlisveris.Visible = true;
+            this.colSonAlisveris.VisibleIndex = 6;
+            this.colSonAlisveris.Width = 110;
             // 
             // colKayitTarihi
             // 
             this.colKayitTarihi.Caption = "Kayıt Tarihi";
             this.colKayitTarihi.DisplayFormat.FormatString = "dd.MM.yyyy";
             this.colKayitTarihi.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
-            this.colKayitTarihi.FieldName = "OlusturmaTarihi";
+            this.colKayitTarihi.FieldName = "KayitTarihi";
             this.colKayitTarihi.Name = "colKayitTarihi";
             this.colKayitTarihi.Visible = true;
-            this.colKayitTarihi.VisibleIndex = 5;
-            this.colKayitTarihi.Width = 120;
+            this.colKayitTarihi.VisibleIndex = 7;
+            this.colKayitTarihi.Width = 100;
+            // 
+            // grpSatislar
+            // 
+            this.grpSatislar.Controls.Add(this.gridSatislar);
+            this.grpSatislar.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.grpSatislar.Name = "grpSatislar";
+            this.grpSatislar.Size = new System.Drawing.Size(1100, 260);
+            this.grpSatislar.TabIndex = 2;
+            this.grpSatislar.Text = "Seçili Müşterinin Alışverişleri";
+            // 
+            // gridSatislar
+            // 
+            this.gridSatislar.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gridSatislar.MainView = this.viewSatislar;
+            this.gridSatislar.Name = "gridSatislar";
+            this.gridSatislar.TabIndex = 0;
+            this.gridSatislar.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] {
+            this.viewSatislar});
+            // 
+            // viewSatislar
+            // 
+            this.viewSatislar.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] {
+            this.colSFisNo,
+            this.colSTarih,
+            this.colSOdeme,
+            this.colSAdet,
+            this.colSToplam,
+            this.colSUrunler});
+            this.viewSatislar.GridControl = this.gridSatislar;
+            this.viewSatislar.Name = "viewSatislar";
+            this.viewSatislar.CustomColumnDisplayText += new DevExpress.XtraGrid.Views.Base.CustomColumnDisplayTextEventHandler(this.viewSatislar_CustomColumnDisplayText);
+            // 
+            // colSFisNo
+            // 
+            this.colSFisNo.Caption = "Fiş No";
+            this.colSFisNo.FieldName = "FisNo";
+            this.colSFisNo.Name = "colSFisNo";
+            this.colSFisNo.Visible = true;
+            this.colSFisNo.VisibleIndex = 0;
+            this.colSFisNo.Width = 70;
+            // 
+            // colSTarih
+            // 
+            this.colSTarih.Caption = "Tarih";
+            this.colSTarih.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
+            this.colSTarih.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+            this.colSTarih.FieldName = "Tarih";
+            this.colSTarih.Name = "colSTarih";
+            this.colSTarih.Visible = true;
+            this.colSTarih.VisibleIndex = 1;
+            this.colSTarih.Width = 130;
+            // 
+            // colSOdeme
+            // 
+            this.colSOdeme.Caption = "Ödeme";
+            this.colSOdeme.FieldName = "OdemeTipi";
+            this.colSOdeme.Name = "colSOdeme";
+            this.colSOdeme.Visible = true;
+            this.colSOdeme.VisibleIndex = 2;
+            this.colSOdeme.Width = 100;
+            // 
+            // colSAdet
+            // 
+            this.colSAdet.Caption = "Ürün Adedi";
+            this.colSAdet.FieldName = "UrunAdedi";
+            this.colSAdet.Name = "colSAdet";
+            this.colSAdet.Visible = true;
+            this.colSAdet.VisibleIndex = 3;
+            this.colSAdet.Width = 80;
+            // 
+            // colSToplam
+            // 
+            this.colSToplam.Caption = "Tutar";
+            this.colSToplam.DisplayFormat.FormatString = "c2";
+            this.colSToplam.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
+            this.colSToplam.FieldName = "ToplamTutar";
+            this.colSToplam.Name = "colSToplam";
+            this.colSToplam.Visible = true;
+            this.colSToplam.VisibleIndex = 4;
+            this.colSToplam.Width = 110;
+            // 
+            // colSUrunler
+            // 
+            this.colSUrunler.Caption = "Ürünler";
+            this.colSUrunler.FieldName = "Urunler";
+            this.colSUrunler.Name = "colSUrunler";
+            this.colSUrunler.Visible = true;
+            this.colSUrunler.VisibleIndex = 5;
+            this.colSUrunler.Width = 520;
             // 
             // MusteriListeForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1100, 600);
+            this.ClientSize = new System.Drawing.Size(1100, 680);
             this.Controls.Add(this.gridMusteriler);
+            this.Controls.Add(this.grpSatislar);
             this.Controls.Add(this.pnlUst);
             this.Name = "MusteriListeForm";
             this.Text = "Müşteriler";
@@ -209,6 +343,10 @@ namespace PcOtomasyon.UI
             this.pnlUst.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.gridMusteriler)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.gridView)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grpSatislar)).EndInit();
+            this.grpSatislar.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.gridSatislar)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.viewSatislar)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -216,6 +354,15 @@ namespace PcOtomasyon.UI
         #endregion
 
         private DevExpress.XtraEditors.PanelControl pnlUst;
+        private DevExpress.XtraEditors.GroupControl grpSatislar;
+        private DevExpress.XtraGrid.GridControl gridSatislar;
+        private DevExpress.XtraGrid.Views.Grid.GridView viewSatislar;
+        private DevExpress.XtraGrid.Columns.GridColumn colSFisNo;
+        private DevExpress.XtraGrid.Columns.GridColumn colSTarih;
+        private DevExpress.XtraGrid.Columns.GridColumn colSOdeme;
+        private DevExpress.XtraGrid.Columns.GridColumn colSAdet;
+        private DevExpress.XtraGrid.Columns.GridColumn colSToplam;
+        private DevExpress.XtraGrid.Columns.GridColumn colSUrunler;
         private DevExpress.XtraEditors.SimpleButton btnEkle;
         private DevExpress.XtraEditors.SimpleButton btnDuzenle;
         private DevExpress.XtraEditors.SimpleButton btnSil;
@@ -224,11 +371,13 @@ namespace PcOtomasyon.UI
         private DevExpress.XtraEditors.SimpleButton btnPdf;
         private DevExpress.XtraGrid.GridControl gridMusteriler;
         private DevExpress.XtraGrid.Views.Grid.GridView gridView;
-        private DevExpress.XtraGrid.Columns.GridColumn colAd;
-        private DevExpress.XtraGrid.Columns.GridColumn colSoyad;
+        private DevExpress.XtraGrid.Columns.GridColumn colAdSoyad;
         private DevExpress.XtraGrid.Columns.GridColumn colTelefon;
         private DevExpress.XtraGrid.Columns.GridColumn colEposta;
         private DevExpress.XtraGrid.Columns.GridColumn colAdres;
+        private DevExpress.XtraGrid.Columns.GridColumn colSatisSayisi;
+        private DevExpress.XtraGrid.Columns.GridColumn colToplamHarcama;
+        private DevExpress.XtraGrid.Columns.GridColumn colSonAlisveris;
         private DevExpress.XtraGrid.Columns.GridColumn colKayitTarihi;
     }
 }

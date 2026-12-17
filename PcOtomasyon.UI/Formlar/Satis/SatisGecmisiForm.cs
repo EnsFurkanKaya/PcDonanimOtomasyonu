@@ -14,6 +14,7 @@ public partial class SatisGecmisiForm : XtraForm
     public SatisGecmisiForm()
     {
         InitializeComponent();
+        Yetki.SadeceYonetici(btnIptal);   // satış iptali sadece yöneticide
 
         GridYardimci.Ayarla(viewSatislar);
         GridYardimci.Ayarla(viewDetay);
@@ -33,8 +34,7 @@ public partial class SatisGecmisiForm : XtraForm
         GridGorunum.BosMesaj(viewSatislar, "Bu tarih aralığında satış yok");
         GridGorunum.BosMesaj(viewDetay, "Ürünlerini görmek için yukarıdan bir satış seçin");
 
-        Olaylar.VeriDegisti += Yukle;
-        FormClosed += (s, e) => Olaylar.VeriDegisti -= Yukle;
+        Olaylar.Abone(this, Yukle);
     }
 
     private void SatisGecmisiForm_Load(object? sender, EventArgs e)

@@ -27,6 +27,7 @@ namespace PcOtomasyon.UI
             this.txtSoru = new DevExpress.XtraEditors.TextEdit();
             this.btnSor = new DevExpress.XtraEditors.SimpleButton();
             this.btnTemizle = new DevExpress.XtraEditors.SimpleButton();
+            this.grpOrnekler = new DevExpress.XtraEditors.GroupControl();
             this.grpCevap = new DevExpress.XtraEditors.GroupControl();
             this.memoCevap = new DevExpress.XtraEditors.MemoEdit();
             this.prgYapayZeka = new DevExpress.XtraEditors.MarqueeProgressBarControl();
@@ -37,6 +38,7 @@ namespace PcOtomasyon.UI
             ((System.ComponentModel.ISupportInitialize)(this.grpSoru)).BeginInit();
             this.grpSoru.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.txtSoru.Properties)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grpOrnekler)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.grpCevap)).BeginInit();
             this.grpCevap.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.memoCevap.Properties)).BeginInit();
@@ -159,6 +161,15 @@ namespace PcOtomasyon.UI
             this.grpCevap.TabIndex = 2;
             this.grpCevap.Text = "Yapay Zeka (Gemini) Cevapları";
             //
+            // grpOrnekler
+            // 
+            this.grpOrnekler.Dock = System.Windows.Forms.DockStyle.Left;
+            this.grpOrnekler.Name = "grpOrnekler";
+            this.grpOrnekler.Padding = new System.Windows.Forms.Padding(6);
+            this.grpOrnekler.Size = new System.Drawing.Size(330, 524);
+            this.grpOrnekler.TabIndex = 3;
+            this.grpOrnekler.Text = "Hazır Sorular (tıkla, sorulsun)";
+            // 
             // memoCevap
             //
             this.memoCevap.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -183,6 +194,7 @@ namespace PcOtomasyon.UI
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1100, 700);
             this.Controls.Add(this.grpCevap);
+            this.Controls.Add(this.grpOrnekler);
             this.Controls.Add(this.grpSoru);
             this.Controls.Add(this.grpOneri);
             this.Name = "PcAsistaniForm";
@@ -195,6 +207,7 @@ namespace PcOtomasyon.UI
             ((System.ComponentModel.ISupportInitialize)(this.grpSoru)).EndInit();
             this.grpSoru.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.txtSoru.Properties)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grpOrnekler)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.grpCevap)).EndInit();
             this.grpCevap.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.memoCevap.Properties)).EndInit();
@@ -215,6 +228,7 @@ namespace PcOtomasyon.UI
         private DevExpress.XtraEditors.TextEdit txtSoru;
         private DevExpress.XtraEditors.SimpleButton btnSor;
         private DevExpress.XtraEditors.SimpleButton btnTemizle;
+        private DevExpress.XtraEditors.GroupControl grpOrnekler;
         private DevExpress.XtraEditors.GroupControl grpCevap;
         private DevExpress.XtraEditors.MemoEdit memoCevap;
         private DevExpress.XtraEditors.MarqueeProgressBarControl prgYapayZeka;

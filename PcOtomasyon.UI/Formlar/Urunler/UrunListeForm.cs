@@ -11,16 +11,23 @@ public partial class UrunListeForm : XtraForm
 {
     private readonly UrunServis _servis = new();
     private readonly RepositoryItemTextEdit _bosHucre = new();
+    private readonly UrunDetayPaneli _detay = new() { Dock = DockStyle.Bottom, Height = 250 };
 
     public UrunListeForm()
     {
         InitializeComponent();
+        Yetki.SadeceYonetici(btnEkle, btnDuzenle, btnSil, btnStokEkle);   // satış personeli ürünleri sadece görür
         GridYardimci.Ayarla(gridView);
         GorselHucreleriAyarla();
 
+        // Listenin altında seçili ürünün yatay kartı
+        _detay.Height = LogicalToDeviceUnits(250);   // ekran ölçeğine göre
+        Controls.Add(_detay);
+        Controls.SetChildIndex(_detay, 1);
+        gridView.FocusedRowChanged += (s, e) => _detay.Goster(SeciliUrun());
+
         // Başka bir ekranda satış/stok değişince liste kendini yeniler
-        Olaylar.VeriDegisti += Yukle;
-        FormClosed += (s, e) => Olaylar.VeriDegisti -= Yukle;
+        Olaylar.Abone(this, Yukle);
     }
 
     private void UrunListeForm_Load(object? sender, EventArgs e) => Yukle();
@@ -64,7 +71,8 @@ public partial class UrunListeForm : XtraForm
                  e.ListSourceRowIndex >= 0 && e.ListSourceRowIndex < liste.Count &&
                  liste[e.ListSourceRowIndex].KritikStoktaMi)
         {
-            e.DisplayText = "⚠ " + e.DisplayText;   // kritik stoktaki ürünlerde uyarı işareti
+            // Metin her çizimde değerden yeniden üretilir; böylece işaret tekrar tekrar eklenmez
+            e.DisplayText = "⚠ " + e.Value;
         }
     }
 
@@ -88,6 +96,7 @@ public partial class UrunListeForm : XtraForm
 
         if (seciliId is not null)
             SatiraGit(seciliId.Value);
+        _detay.Goster(SeciliUrun());
     }
 
     private Urun? SeciliUrun() => gridView.GetFocusedRow() as Urun;
@@ -189,7 +198,7 @@ public partial class UrunListeForm : XtraForm
     private void gridView_DoubleClick(object? sender, EventArgs e)
     {
         var bilgi = gridView.CalcHitInfo(gridUrunler.PointToClient(MousePosition));
-        if (bilgi.InRow)
+        if (bilgi.InRow && Yetki.Yonetici)
             SeciliyiDuzenle();
     }
 

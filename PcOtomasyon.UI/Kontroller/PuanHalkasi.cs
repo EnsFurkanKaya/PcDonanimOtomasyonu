@@ -109,9 +109,17 @@ public class PuanHalkasi : UserControl
         using (var iz = new Pen(Color.FromArgb(55, 128, 128, 128), kalinlik) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             g.DrawArc(iz, halka, BaslangicAcisi, TaramaAcisi);
 
-        // Değer yayı
+        // Değer yayı: önce arkasına yumuşak bir parlama, sonra asıl yay
         if (_gosterilen > 0.5f)
         {
+            float tarama = TaramaAcisi * _gosterilen / 100f;
+            var renk = PuanRengi(_gosterilen);
+            for (int i = 3; i >= 1; i--)
+            {
+                using var parlama = new Pen(Color.FromArgb(18 * (4 - i), renk), kalinlik + i * kalinlik * 0.35f)
+                    { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawArc(parlama, halka, BaslangicAcisi, tarama);
+            }
             using var yay = new Pen(PuanRengi(_gosterilen), kalinlik) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             g.DrawArc(yay, halka, BaslangicAcisi, TaramaAcisi * _gosterilen / 100f);
         }
