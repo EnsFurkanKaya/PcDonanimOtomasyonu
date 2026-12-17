@@ -16,6 +16,7 @@ public class MusteriServis : TemelServis<Musteri>
 
     protected override void SilmeKontrolu(PcOtomasyonContext db, Musteri musteri)
     {
+        Oturum.YoneticiGerekli("Müşteri silmek");
         if (db.Satislar.Any(s => s.MusteriId == musteri.Id))
             throw new IsKuraliException("Bu müşterinin satış kayıtları var, silinemez.");
     }

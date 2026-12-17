@@ -63,6 +63,7 @@ public class SatisServis : TemelServis<Satis>
     /// <summary>Satışı iptal eder: ürünleri stoğa geri ekler ve satışı siler.</summary>
     public override void Sil(int id)
     {
+        Oturum.YoneticiGerekli("Satış iptal etmek");
         using var db = new PcOtomasyonContext();
         using var islem = db.Database.BeginTransaction();
 

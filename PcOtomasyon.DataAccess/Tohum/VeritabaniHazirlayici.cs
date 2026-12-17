@@ -17,6 +17,24 @@ public static class VeritabaniHazirlayici
 
         if (!db.Kategoriler.Any())
             OrnekVerileriEkle(db);
+
+        if (!db.Kullanicilar.Any())
+            OrnekKullanicilariEkle(db);
+    }
+
+    /// <summary>İlk açılışta giriş yapılabilsin diye iki örnek hesap.</summary>
+    private static void OrnekKullanicilariEkle(PcOtomasyonContext db)
+    {
+        Kullanici Hesap(string ad, string adSoyad, string sifre, KullaniciRolu rol)
+        {
+            var (ozet, tuz) = SifreGuvenligi.Olustur(sifre);
+            return new Kullanici { KullaniciAdi = ad, AdSoyad = adSoyad, SifreOzeti = ozet, Tuz = tuz, Rol = rol };
+        }
+
+        db.Kullanicilar.AddRange(
+            Hesap("admin", "Enes Furkan Kaya", "admin123", KullaniciRolu.Yonetici),
+            Hesap("satis", "Satış Personeli", "satis123", KullaniciRolu.Satici));
+        db.SaveChanges();
     }
 
     private static void OrnekVerileriEkle(PcOtomasyonContext db)

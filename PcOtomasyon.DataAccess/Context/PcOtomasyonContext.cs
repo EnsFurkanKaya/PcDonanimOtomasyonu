@@ -28,6 +28,7 @@ public class PcOtomasyonContext : DbContext
     public DbSet<Satis> Satislar => Set<Satis>();
     public DbSet<SatisDetay> SatisDetaylari => Set<SatisDetay>();
     public DbSet<SistemAnaliz> SistemAnalizleri => Set<SistemAnaliz>();
+    public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -114,6 +115,16 @@ public class PcOtomasyonContext : DbContext
             // Satılmış ürün silinemesin
             e.HasOne(x => x.Urun).WithMany(u => u.SatisDetaylari)
                 .HasForeignKey(x => x.UrunId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Kullanici>(e =>
+        {
+            e.ToTable("Kullanicilar");
+            e.Property(x => x.KullaniciAdi).HasMaxLength(30).IsRequired();
+            e.Property(x => x.AdSoyad).HasMaxLength(100).IsRequired();
+            e.Property(x => x.SifreOzeti).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Tuz).HasMaxLength(50).IsRequired();
+            e.HasIndex(x => x.KullaniciAdi).IsUnique();
         });
 
         modelBuilder.Entity<SistemAnaliz>(e =>

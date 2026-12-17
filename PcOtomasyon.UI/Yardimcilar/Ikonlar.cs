@@ -57,6 +57,13 @@ internal static class Ikonlar
         $"<path fill='{Mor}' d='M14 2 L16.5 10.5 L25 13 L16.5 15.5 L14 24 L11.5 15.5 L3 13 L11.5 10.5 Z'/>" +
         $"<path fill='{Turuncu}' d='M24 18 L25.4 22.6 L30 24 L25.4 25.4 L24 30 L22.6 25.4 L18 24 L22.6 22.6 Z'/>");
 
+    public static SvgImage? Kullanicilar => Olustur(
+        $"<circle cx='12' cy='10' r='5.5' fill='{Mor}'/>" +
+        $"<path fill='{Mor}' d='M2 27 C2 20 6 17 12 17 C18 17 22 20 22 27 Z'/>" +
+        $"<circle cx='23' cy='20' r='7' fill='{Turuncu}'/>" +
+        "<circle cx='23' cy='18.4' r='2' fill='#FFFFFF'/>" +
+        "<rect x='22' y='19.5' width='2' height='5' rx='0.8' fill='#FFFFFF'/>");
+
     private static SvgImage? Olustur(string icerik)
     {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'>" +

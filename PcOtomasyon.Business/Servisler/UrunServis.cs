@@ -9,6 +9,7 @@ public class UrunServis : TemelServis<Urun>
 
     public override void Ekle(Urun urun)
     {
+        Oturum.YoneticiGerekli("Ürün eklemek");
         ArgumentNullException.ThrowIfNull(urun);
         // Kategori ve marka Id ile bağlanır; nesneleri dolu gelirse
         // veritabanına ikinci kez eklenmeye çalışılmasın diye temizlenir.
@@ -19,6 +20,7 @@ public class UrunServis : TemelServis<Urun>
 
     public override void Guncelle(Urun urun)
     {
+        Oturum.YoneticiGerekli("Ürün düzenlemek");
         ArgumentNullException.ThrowIfNull(urun);
         // Düzenleme ekranında kategori/marka değişmiş olabilir; eski nesneler
         // kayda karışmasın diye sadece Id'ler kullanılır.
@@ -39,6 +41,7 @@ public class UrunServis : TemelServis<Urun>
 
     protected override void SilmeKontrolu(PcOtomasyonContext db, Urun urun)
     {
+        Oturum.YoneticiGerekli("Ürün silmek");
         if (db.SatisDetaylari.Any(d => d.UrunId == urun.Id))
             throw new IsKuraliException(
                 "Bu ürün geçmiş satışlarda kullanılmış, silinemez. İsterseniz stoğunu sıfırlayabilirsiniz.");
@@ -62,6 +65,7 @@ public class UrunServis : TemelServis<Urun>
     /// <summary>Tedarikçiden mal gelince stok artırma.</summary>
     public void StokEkle(int urunId, int adet)
     {
+        Oturum.YoneticiGerekli("Stok girişi yapmak");
         using var db = new PcOtomasyonContext();
         var urun = db.Urunler.Find(urunId) ?? throw new IsKuraliException("Ürün bulunamadı.");
         urun.StokEkle(adet);

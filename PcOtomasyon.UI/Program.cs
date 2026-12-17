@@ -41,19 +41,30 @@ internal static class Program
             return;
         }
 
+        SplashScreenManager.CloseForm(false);
+
+        // Giriş yapılmadan ana ekran açılmaz
+        using (var giris = new GirisForm())
+        {
+            if (giris.ShowDialog() != DialogResult.OK)
+                return;
+        }
+
+        // Ekranlar arka planda hazırlanırken açılış ekranı tekrar gösterilir
+        AcilisEkraniniGoster("Ekranlar hazırlanıyor...");
         var anaForm = new AnaForm();
         anaForm.Shown += (s, e) => SplashScreenManager.CloseForm(false);
         Application.Run(anaForm);
     }
 
-    /// <summary>Veritabanı hazırlanırken gösterilen Fluent açılış ekranı.</summary>
-    private static void AcilisEkraniniGoster()
+    /// <summary>Uzun işlemler sırasında gösterilen Fluent açılış ekranı.</summary>
+    private static void AcilisEkraniniGoster(string altYazi = "Veritabanı hazırlanıyor...")
     {
         var secenekler = new FluentSplashScreenOptions
         {
             Title = "PC Donanım Otomasyonu",
             Subtitle = "Yapay Zeka Destekli Satış ve Performans Yönetimi",
-            RightFooter = "Veritabanı hazırlanıyor...",
+            RightFooter = altYazi,
             LeftFooter = $"Dönem Projesi • {DateTime.Now.Year}",
             LoadingIndicatorType = FluentLoadingIndicatorType.Dots,
             OpacityColor = Color.FromArgb(30, 60, 120),
