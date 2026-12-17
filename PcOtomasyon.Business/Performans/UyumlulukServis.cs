@@ -118,7 +118,7 @@ public static class UyumlulukServis
         _ => null
     };
 
-    internal static int? GucKaynagiWatt(Urun gucKaynagi)
+    public static int? GucKaynagiWatt(Urun gucKaynagi)
     {
         var eslesme = Regex.Match($"{gucKaynagi.Ad} {gucKaynagi.Aciklama}", @"(\d{3,4})\s*W\b", RegexOptions.IgnoreCase);
         return eslesme.Success ? int.Parse(eslesme.Groups[1].Value) : null;

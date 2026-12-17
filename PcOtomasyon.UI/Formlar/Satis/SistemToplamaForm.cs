@@ -288,10 +288,17 @@ public class SistemToplamaForm : XtraForm
 
     private void AdaylariYukle()
     {
-        var adaylar = TumAdaylar();
-        if (_chkUyumlu.Checked)
-            adaylar = adaylar.Where(a => a.Uyumlu).ToList();
+        var tumu = TumAdaylar();
+        var adaylar = _chkUyumlu.Checked ? tumu.Where(a => a.Uyumlu).ToList() : tumu;
         _grid.DataSource = adaylar;
+
+        // Uyumlu ürün yoksa nedenini göster (ör. yeterli watt'ta güç kaynağı stokta yok)
+        if (adaylar.Count == 0 && tumu.Count > 0)
+        {
+            _yapayZekaOnerisi = null;
+            _lblYapayZeka.Text = EksikUrunMesaji(tumu);
+            _lblYapayZeka.Visible = true;
+        }
 
         // Seçili ürün varsa onun satırına, yoksa en üste odaklan
         if (_secilenler.TryGetValue(_aktifSlot, out var secili))
@@ -300,6 +307,23 @@ public class SistemToplamaForm : XtraForm
             if (sira >= 0)
                 _view.FocusedRowHandle = _view.GetRowHandle(sira);
         }
+    }
+
+    private string EksikUrunMesaji(List<SlotAdayi> tumu)
+    {
+        string slotAdi = SistemToplamaServis.SlotAdi(_aktifSlot).ToLower(new System.Globalization.CultureInfo("tr-TR"));
+        string ipucu = $"<color={Gri}>Yönetici Ürünler ekranından yeni ürün ya da stok ekleyebilir. " +
+                       "\"Sadece uyumlu olanlar\" işaretini kaldırırsanız en yakın seçenekleri de görürsünüz.</color>";
+
+        if (_aktifSlot == Slot.GucKaynagi && _secilenler.Values.OfType<EkranKarti>().FirstOrDefault() is { } gpu)
+        {
+            int gereken = UyumlulukServis.OnerilenGuc(gpu, _secilenler.Values.OfType<Islemci>().FirstOrDefault());
+            int enGuclu = tumu.Select(a => UyumlulukServis.GucKaynagiWatt(a.Urun) ?? 0).DefaultIfEmpty(0).Max();
+            return $"<b><color=245,124,0>⚠ Stokta en az {gereken} W güç kaynağı yok.</color></b> " +
+                   $"Seçilen sistem bu gücü istiyor, stoktaki en güçlü güç kaynağı {enGuclu} W.<br>{ipucu}";
+        }
+        return $"<b><color=245,124,0>⚠ Seçili parçalarla uyumlu {slotAdi} stokta yok.</color></b> " +
+               $"Örnek neden: {tumu[0].Not}<br>{ipucu}";
     }
 
     private void Sec(SlotAdayi aday)

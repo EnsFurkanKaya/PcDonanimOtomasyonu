@@ -20,6 +20,52 @@ public static class VeritabaniHazirlayici
 
         if (!db.Kullanicilar.Any())
             OrnekKullanicilariEkle(db);
+
+        EkKataloguEkle(db);
+    }
+
+    /// <summary>
+    /// Sonradan kataloğa eklenen ürünler. Her açılışta kontrol edilir, veritabanında olmayanlar eklenir;
+    /// böylece mevcut veriler silinmeden katalog genişletilebilir.
+    /// </summary>
+    private static void EkKataloguEkle(PcOtomasyonContext db)
+    {
+        var ekler = new (string Kategori, string Marka, string Ad, string Aciklama, decimal Fiyat, int Stok)[]
+        {
+            // Üst seviye sistemler (RTX 5090 / RTX 4090 + güçlü işlemci) için yüksek watt güç kaynakları
+            ("Güç Kaynağı", "MSI", "MAG A850GL 850W", "850 W, 80+ Gold, ATX 3.1", 4300, 8),
+            ("Güç Kaynağı", "Corsair", "RM1000x 1000W", "1000 W, 80+ Gold, ATX 3.1", 8200, 5),
+            ("Güç Kaynağı", "be quiet!", "Straight Power 12 1200W", "1200 W, 80+ Platinum, ATX 3.0", 10500, 4),
+            ("Güç Kaynağı", "Corsair", "HX1200i 1200W", "1200 W, 80+ Platinum, ATX 3.1", 13500, 3),
+            ("Güç Kaynağı", "MSI", "MEG Ai1300P 1300W", "1300 W, 80+ Platinum, ATX 3.0", 14500, 3),
+            ("Güç Kaynağı", "Seasonic", "Prime TX-1600 1600W", "1600 W, 80+ Titanium, ATX 3.1", 22000, 2),
+        };
+
+        var kategoriler = db.Kategoriler.ToDictionary(k => k.Ad);
+        var markalar = db.Markalar.ToDictionary(m => m.Ad);
+        var mevcutAdlar = db.Urunler.Select(u => u.Ad).ToHashSet();
+        bool eklendi = false;
+
+        foreach (var e in ekler)
+        {
+            if (mevcutAdlar.Contains(e.Ad) || !kategoriler.TryGetValue(e.Kategori, out var kategori))
+                continue;
+            if (!markalar.TryGetValue(e.Marka, out var marka))
+            {
+                marka = new Marka { Ad = e.Marka };
+                db.Markalar.Add(marka);
+                markalar[e.Marka] = marka;
+            }
+            db.Urunler.Add(new GenelUrun
+            {
+                Ad = e.Ad, Aciklama = e.Aciklama, Kategori = kategori, Marka = marka,
+                Fiyat = e.Fiyat, StokMiktari = e.Stok, KritikStok = 2
+            });
+            eklendi = true;
+        }
+
+        if (eklendi)
+            db.SaveChanges();
     }
 
     /// <summary>İlk açılışta giriş yapılabilsin diye iki örnek hesap.</summary>
