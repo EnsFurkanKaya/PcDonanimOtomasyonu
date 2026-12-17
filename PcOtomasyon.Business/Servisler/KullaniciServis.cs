@@ -50,7 +50,9 @@ public class KullaniciServis
         if (kullanici is null || !dogru)
             throw new IsKuraliException("Kullanıcı adı veya şifre hatalı.");
         if (!kullanici.Aktif)
-            throw new IsKuraliException("Bu hesap pasif durumda. Yöneticinize başvurun.");
+            throw new IsKuraliException(OnayBekliyor(kullanici)
+                ? "Hesabınız henüz yönetici tarafından onaylanmadı."
+                : "Bu hesap pasif durumda. Yöneticinize başvurun.");
 
         kullanici.SonGiris = DateTime.Now;
         db.SaveChanges();
@@ -61,13 +63,51 @@ public class KullaniciServis
 
     public void OturumuKapat() => Oturum.Aktif = null;
 
+    /// <summary>Kendi kaydolup hiç giriş yapmamış ve henüz aktif edilmemiş hesap.</summary>
+    public static bool OnayBekliyor(Kullanici kullanici) => !kullanici.Aktif && kullanici.SonGiris is null;
+
+    /// <summary>
+    /// Giriş ekranından kayıt. Hesap her zaman "Satış Personeli" rolüyle ve pasif açılır;
+    /// yönetici Kullanıcılar ekranından onaylayınca giriş yapılabilir.
+    /// </summary>
+    public void KayitOl(string adSoyad, string kullaniciAdi, string sifre)
+    {
+        SifreKurali(sifre);
+        var kullanici = new Kullanici
+        {
+            AdSoyad = adSoyad,
+            KullaniciAdi = kullaniciAdi,
+            Rol = KullaniciRolu.Satici,
+            Aktif = false
+        };
+
+        using var db = new PcOtomasyonContext();
+        if (db.Kullanicilar.Any(k => k.KullaniciAdi == kullanici.KullaniciAdi))
+            throw new IsKuraliException($"'{kullanici.KullaniciAdi}' kullanıcı adı zaten alınmış.");
+
+        (kullanici.SifreOzeti, kullanici.Tuz) = SifreGuvenligi.Olustur(sifre);
+        db.Kullanicilar.Add(kullanici);
+        db.SaveChanges();
+    }
+
+    /// <summary>Yönetici onayı bekleyen hesap sayısı (yönetici değilse 0).</summary>
+    public int OnayBekleyenSayisi()
+    {
+        if (Oturum.Aktif is null || !Oturum.YoneticiMi)
+            return 0;
+        using var db = new PcOtomasyonContext();
+        return db.Kullanicilar.Count(k => !k.Aktif && k.SonGiris == null);
+    }
+
     // ---------------------------------------------------------------- Yönetim (sadece yönetici)
 
     public List<Kullanici> GetirHepsi()
     {
         Oturum.YoneticiGerekli("Kullanıcıları görüntülemek");
         using var db = new PcOtomasyonContext();
-        return db.Kullanicilar.OrderBy(k => k.Rol).ThenBy(k => k.AdSoyad).ToList();
+        return db.Kullanicilar
+            .OrderByDescending(k => !k.Aktif && k.SonGiris == null)   // onay bekleyenler en üstte
+            .ThenBy(k => k.Rol).ThenBy(k => k.AdSoyad).ToList();
     }
 
     public void Ekle(Kullanici kullanici, string sifre)

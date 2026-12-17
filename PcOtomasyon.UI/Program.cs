@@ -52,9 +52,10 @@ internal static class Program
             if (!giris.Basarili)
                 baglam.ExitThread();   // giriş yapılmadan kapatıldı
         };
+        // Not: giriş penceresi "her zaman üstte" yapılmaz; DevExpress deneme sürümünün
+        // "About" penceresi bu sırada açılırsa arkada kalıp programı kilitli gibi göstermesin.
         giris.GirisBasarili += (s, e) =>
         {
-            giris.TopMost = true;      // hazırlanırken giriş penceresi önde kalsın
             try
             {
                 var anaForm = new AnaForm();
@@ -64,7 +65,6 @@ internal static class Program
             }
             catch (Exception ex)
             {
-                giris.TopMost = false;
                 Mesaj.Hata(ex);
                 baglam.ExitThread();
             }

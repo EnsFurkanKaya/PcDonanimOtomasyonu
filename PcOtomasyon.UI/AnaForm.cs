@@ -9,8 +9,9 @@ namespace PcOtomasyon.UI;
 /// <summary>
 /// Uygulamanın ana penceresi (Fluent tasarım). Solda ikonlu menü, sağda seçilen ekran,
 /// üst başlık çubuğunda tarih ve tema seçiciler bulunur.
-/// Tüm ekranlar program açılırken (açılış ekranı görünürken) bir kez oluşturulur, sonra
-/// tekrar kullanılır. Böylece menüde gezinirken bekleme ve takılma olmaz.
+/// Açılışta sadece gösterge paneli hazırlanır; diğer ekranlar ana ekran göründükten sonra
+/// arka planda tek tek oluşturulur ve tekrar kullanılır. Böylece hem açılış hızlı olur
+/// hem de menüde gezinirken bekleme ve takılma olmaz.
 /// </summary>
 public partial class AnaForm : FluentDesignForm
 {
@@ -105,39 +106,65 @@ public partial class AnaForm : FluentDesignForm
     private void AnaForm_Load(object? sender, EventArgs e)
     {
         bsiTarih.Caption = DateTime.Now.ToString("dd MMMM yyyy, dddd");
-        EkranlariHazirla();
         menu.SelectedElement = acePano;
         EkranAc<PanoForm>();
+        Shown += (s, e) =>
+        {
+            ArkaPlandaHazirla();
+            OnayBekleyenleriBildir();
+        };
+    }
+
+    /// <summary>Yönetici girince, kayıt olup onay bekleyen hesap varsa bildirim gösterir.</summary>
+    private void OnayBekleyenleriBildir()
+    {
+        try
+        {
+            int sayi = new KullaniciServis().OnayBekleyenSayisi();
+            if (sayi > 0)
+                Bildirim.Goster("Onay bekleyen hesap",
+                    $"{sayi} yeni kayıt onayınızı bekliyor. Yönetim > Kullanıcılar ekranından onaylayabilirsiniz.",
+                    BildirimTuru.Bilgi);
+        }
+        catch
+        {
+            // Bildirim gösterilemezse önemli değil
+        }
     }
 
     /// <summary>
-    /// Tüm ekranları açılış ekranı görünürken oluşturup gizler. İlk tıklamada oluşturma ve veri
-    /// yükleme beklemesi olmaz. Hazırlanamayan ekran (ör. ayar eksikliği) ilk açıldığında hatasını gösterir.
+    /// Henüz açılmamış ekranları, ana ekran göründükten sonra kısa aralıklarla birer birer
+    /// oluşturup gizler. Kullanıcı panoya bakarken hazırlık biter; ilk tıklamada bekleme olmaz.
+    /// Hazırlanamayan ekran (ör. ayar eksikliği) ilk açıldığında hatasını gösterir.
     /// </summary>
-    private void EkranlariHazirla()
+    private void ArkaPlandaHazirla()
     {
-        icerik.SuspendLayout();
-        try
+        var bekleyenler = new Queue<Type>(TumEkranlar.Where(t =>
+            !_ekranlar.ContainsKey(t) && (Yetki.Yonetici || !YoneticiEkranlari.Contains(t))));
+        var zamanlayici = new System.Windows.Forms.Timer { Interval = 120 };
+        zamanlayici.Tick += (s, e) =>
         {
-            foreach (var tip in TumEkranlar)
+            if (IsDisposed || bekleyenler.Count == 0)
             {
-                if (!Yetki.Yonetici && YoneticiEkranlari.Contains(tip))
-                    continue;
-                try
-                {
-                    var ekran = EkranOlustur(tip);
-                    ekran.Visible = false;
-                }
-                catch
-                {
-                    // Ekran ilk açıldığında tekrar denenir ve hata o zaman gösterilir
-                }
+                zamanlayici.Stop();
+                zamanlayici.Dispose();
+                return;
             }
-        }
-        finally
-        {
-            icerik.ResumeLayout();
-        }
+            var tip = bekleyenler.Dequeue();
+            if (_ekranlar.ContainsKey(tip))
+                return;   // kullanıcı bu arada kendisi açmış
+            try
+            {
+                var ekran = EkranOlustur(tip);
+                if (ekran != _aktifEkran)
+                    ekran.Visible = false;
+            }
+            catch
+            {
+                // Ekran ilk açıldığında tekrar denenir ve hata o zaman gösterilir
+            }
+        };
+        zamanlayici.Start();
     }
 
     private XtraForm EkranOlustur(Type tip)

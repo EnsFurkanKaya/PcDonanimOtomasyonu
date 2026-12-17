@@ -3,12 +3,14 @@ using System.Runtime.InteropServices;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using PcOtomasyon.Business;
+using PcOtomasyon.Entities;
 
 namespace PcOtomasyon.UI;
 
 /// <summary>
-/// Giriş ekranı. Solda animasyonlu renkli tanıtım paneli, sağda kullanıcı adı ve
-/// animasyonlu şifre kutusu. 3 hatalı denemede giriş 15 saniye kilitlenir.
+/// Giriş ekranı. Solda animasyonlu renkli tanıtım paneli, sağda giriş paneli ve kayarak
+/// gelen kayıt paneli. 3 hatalı denemede giriş 15 saniye kilitlenir.
+/// Kayıt olan hesap "Satış Personeli" olarak açılır ve yönetici onayını bekler.
 /// Ekran tamamen kodla kurulur, temadan bağımsız sabit renkler kullanır.
 /// </summary>
 public class GirisForm : Form
@@ -24,24 +26,42 @@ public class GirisForm : Form
     private readonly KullaniciServis _servis = new();
     private readonly SolPanel _sol = new();
     private readonly Panel _sag = new() { Dock = DockStyle.Fill, BackColor = Zemin };
-    private readonly CizgiliKutu _kutuKullanici = new();
+    private readonly Panel _pnlGiris = new() { BackColor = Zemin };
+    private readonly Panel _pnlKayit = new() { BackColor = Zemin, Visible = false };
+
+    // Giriş paneli
     private readonly TextEdit _txtKullanici = new();
     private readonly SifreKutusu _sifre = new() { Dock = DockStyle.Top };
     private readonly LabelControl _lblCaps = Etiket(9.5f, Turuncu);
     private readonly LabelControl _lblDurum = Etiket(10.5f, Gri);
     private readonly ModernDugme _btnGiris = new() { Text = "Giriş Yap", Dock = DockStyle.Top };
+    private readonly LabelControl _lnkKayit = Etiket(10f, Gri);
+
+    // Kayıt paneli
+    private readonly TextEdit _txtAdSoyad = new();
+    private readonly TextEdit _txtYeniKullanici = new();
+    private readonly SifreKutusu _yeniSifre = new() { Dock = DockStyle.Top };
+    private readonly SifreKutusu _yeniSifreTekrar = new() { Dock = DockStyle.Top, IpucuMetni = "Şifrenizi tekrar girin" };
+    private readonly LabelControl _lblKayitDurum = Etiket(10.5f, Gri);
+    private readonly ModernDugme _btnKayit = new() { Text = "Kayıt Ol", Dock = DockStyle.Top };
+    private readonly LabelControl _lnkGiris = Etiket(10f, Gri);
+
     private readonly Label _btnKapat = new() { Text = "✕", AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand };
     private readonly System.Windows.Forms.Timer _solma = new() { Interval = 15 };
     private readonly System.Windows.Forms.Timer _kilit = new() { Interval = 250 };
+    private readonly System.Windows.Forms.Timer _kaydir = new() { Interval = 15 };
+
+    private int _hataliDeneme;
+    private DateTime _kilitBitis;
+    private bool _kapaniyor;
+    private float _kayma;          // 0 = giriş paneli, 1 = kayıt paneli
+    private float _kaymaHedefi;
+    private DateTime _sonKare;
 
     /// <summary>Giriş doğrulandı ve onay animasyonu bitti; ana ekran hazırlanabilir.</summary>
     public event EventHandler? GirisBasarili;
 
     public bool Basarili { get; private set; }
-
-    private int _hataliDeneme;
-    private DateTime _kilitBitis;
-    private bool _kapaniyor;
 
     public GirisForm()
     {
@@ -49,7 +69,7 @@ public class GirisForm : Form
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Zemin;
-        Size = new Size(S(920), S(560));
+        Size = new Size(S(920), S(650));
         Font = new Font("Segoe UI", 10f);
         KeyPreview = true;
         Opacity = 0;
@@ -59,11 +79,17 @@ public class GirisForm : Form
 
         _solma.Tick += Solma_Tick;
         _kilit.Tick += (s, e) => KilidiGuncelle();
+        _kaydir.Tick += (s, e) => KaydirmaIlerle();
         _btnGiris.Click += (s, e) => GirisYap();
+        _btnKayit.Click += (s, e) => KayitOl();
         _sifre.HataAnimasyonuBitti += (s, e) => _sifre.Focus();
         _sifre.BasariAnimasyonuBitti += (s, e) => AnaEkraniHazirla();
         _sifre.SifreDegisti += (s, e) => CapsLockKontrol();
+        _yeniSifreTekrar.HataAnimasyonuBitti += (s, e) => _yeniSifreTekrar.Focus();
+        _yeniSifreTekrar.BasariAnimasyonuBitti += (s, e) => KayittanGirise();
         KeyUp += (s, e) => CapsLockKontrol();
+        _sag.Resize += (s, e) => PanelleriYerlestir();
+        Load += (s, e) => PanelleriYerlestir();
         Shown += (s, e) =>
         {
             _solma.Start();
@@ -93,67 +119,110 @@ public class GirisForm : Form
         return etiket;
     }
 
+    private static LabelControl Etiket(string metin, float punto, Color renk, bool kalin = false)
+    {
+        var etiket = Etiket(punto, renk, kalin);
+        etiket.Text = metin;
+        return etiket;
+    }
+
     private Panel Bosluk(int yukseklik) => new() { Dock = DockStyle.Top, Height = S(yukseklik), BackColor = Zemin };
+
+    /// <summary>Kenarlıksız metin kutusu + altında odakla renklenen çizgi.</summary>
+    private CizgiliKutu CizgiliMetin(TextEdit metin, string ipucu)
+    {
+        metin.Dock = DockStyle.Fill;
+        metin.Properties.BorderStyle = BorderStyles.NoBorder;
+        metin.Properties.AutoHeight = false;
+        metin.Properties.NullValuePrompt = ipucu;
+        metin.Properties.NullValuePromptShowForEmptyValue = true;
+        metin.Properties.Appearance.Font = new Font("Segoe UI", 12.5f);
+        metin.Properties.Appearance.BackColor = Zemin;
+        metin.Properties.Appearance.ForeColor = Koyu;
+        metin.Properties.Appearance.Options.UseFont = true;
+        metin.Properties.Appearance.Options.UseBackColor = true;
+        metin.Properties.Appearance.Options.UseForeColor = true;
+        metin.Properties.AppearanceFocused.BackColor = Zemin;
+        metin.Properties.AppearanceFocused.Options.UseBackColor = true;
+
+        var kutu = new CizgiliKutu { Dock = DockStyle.Top, Height = S(46), Padding = new Padding(0, 0, 0, S(6)) };
+        kutu.Controls.Add(metin);
+        metin.Enter += (s, e) => kutu.Aktif = true;
+        metin.Leave += (s, e) => kutu.Aktif = false;
+        return kutu;
+    }
+
+    /// <summary>Dock=Top kontrolleri yukarıdan aşağı verilen sırayla dizer.</summary>
+    private static void Diz(Panel panel, params Control[] sira)
+    {
+        foreach (var kontrol in Enumerable.Reverse(sira))
+            panel.Controls.Add(kontrol);
+        for (int i = 0; i < sira.Length; i++)
+            sira[i].TabIndex = i;
+    }
+
+    private static void Baglanti(LabelControl etiket, Action tiklama)
+    {
+        etiket.Cursor = Cursors.Hand;
+        etiket.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
+        etiket.Click += (s, e) => tiklama();
+    }
 
     private void Kur()
     {
         _sol.Dock = DockStyle.Left;
         _sol.Width = S(400);
-        _sag.Padding = new Padding(S(56), S(44), S(56), S(24));
+        foreach (var panel in new[] { _pnlGiris, _pnlKayit })
+        {
+            panel.Padding = new Padding(S(56), S(40), S(56), S(20));
+            panel.MouseDown += Surukle;
+            _sag.Controls.Add(panel);
+        }
 
-        // Kullanıcı adı kutusu: kenarlıksız metin kutusu + altta çizgi
-        _txtKullanici.Dock = DockStyle.Fill;
-        _txtKullanici.Properties.BorderStyle = BorderStyles.NoBorder;
-        _txtKullanici.Properties.AutoHeight = false;
-        _txtKullanici.Properties.NullValuePrompt = "Kullanıcı adınızı girin";
-        _txtKullanici.Properties.NullValuePromptShowForEmptyValue = true;
-        _txtKullanici.Properties.Appearance.Font = new Font("Segoe UI", 12.5f);
-        _txtKullanici.Properties.Appearance.BackColor = Zemin;
-        _txtKullanici.Properties.Appearance.ForeColor = Koyu;
-        _txtKullanici.Properties.Appearance.Options.UseFont = true;
-        _txtKullanici.Properties.Appearance.Options.UseBackColor = true;
-        _txtKullanici.Properties.Appearance.Options.UseForeColor = true;
-        _txtKullanici.Properties.AppearanceFocused.BackColor = Zemin;
-        _txtKullanici.Properties.AppearanceFocused.Options.UseBackColor = true;
-        _txtKullanici.Enter += (s, e) => _kutuKullanici.Aktif = true;
-        _txtKullanici.Leave += (s, e) => _kutuKullanici.Aktif = false;
-        _kutuKullanici.Dock = DockStyle.Top;
-        _kutuKullanici.Height = S(46);
-        _kutuKullanici.Padding = new Padding(0, 0, 0, S(6));
-        _kutuKullanici.Controls.Add(_txtKullanici);
-
+        // ---- Giriş paneli
         _sifre.Height = S(64);
         _sifre.Font = new Font("Segoe UI", 12.5f);
-
         _btnGiris.Height = S(48);
         _btnGiris.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
-
-        var lblBaslik = Etiket(22f, Koyu, kalin: true);
-        lblBaslik.Text = "Hoş geldin 👋";
-        var lblAciklama = Etiket(11f, Gri);
-        lblAciklama.Text = "Devam etmek için hesabınla giriş yap.";
-        var lblKullanici = Etiket(9.5f, Gri, kalin: true);
-        lblKullanici.Text = "KULLANICI ADI";
-        var lblSifre = Etiket(9.5f, Gri, kalin: true);
-        lblSifre.Text = "ŞİFRE";
         _lblCaps.Text = " ";
         _lblDurum.Text = " ";
+        _lnkKayit.Text = "Hesabın yok mu?  <b><color=0,120,212>Kayıt ol</color></b>";
+        Baglanti(_lnkKayit, () => PanelGoster(kayit: true));
 
-        var lblIpucu = Etiket(9f, Color.FromArgb(160, 165, 172));
+        var lblIpucu = Etiket("Örnek hesaplar:  <b>admin</b> / admin123   •   <b>satis</b> / satis123", 9f, Color.FromArgb(160, 165, 172));
         lblIpucu.Dock = DockStyle.Bottom;
-        lblIpucu.Text = "Örnek hesaplar:  <b>admin</b> / admin123   •   <b>satis</b> / satis123";
+        _pnlGiris.Controls.Add(lblIpucu);
+        Diz(_pnlGiris,
+            Etiket("Hoş geldin 👋", 22f, Koyu, kalin: true), Bosluk(4),
+            Etiket("Devam etmek için hesabınla giriş yap.", 11f, Gri), Bosluk(34),
+            Etiket("KULLANICI ADI", 9.5f, Gri, kalin: true), Bosluk(2),
+            CizgiliMetin(_txtKullanici, "Kullanıcı adınızı girin"), Bosluk(22),
+            Etiket("ŞİFRE", 9.5f, Gri, kalin: true), _sifre, _lblCaps, Bosluk(14),
+            _btnGiris, Bosluk(16), _lnkKayit, Bosluk(14), _lblDurum);
 
-        // Dock=Top olanlar ters sırada eklenir (son eklenen en üstte durur)
-        var sira = new Control[]
+        // ---- Kayıt paneli
+        foreach (var kutu in new[] { _yeniSifre, _yeniSifreTekrar })
         {
-            lblBaslik, Bosluk(4), lblAciklama, Bosluk(34),
-            lblKullanici, Bosluk(2), _kutuKullanici, Bosluk(22),
-            lblSifre, _sifre, _lblCaps, Bosluk(14),
-            _btnGiris, Bosluk(14), _lblDurum
-        };
-        _sag.Controls.Add(lblIpucu);
-        foreach (var kontrol in Enumerable.Reverse(sira))
-            _sag.Controls.Add(kontrol);
+            kutu.Height = S(60);
+            kutu.Font = new Font("Segoe UI", 12.5f);
+        }
+        _yeniSifre.IpucuMetni = "En az 6 karakter";
+        _btnKayit.Height = S(48);
+        _btnKayit.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+        _lblKayitDurum.Text = " ";
+        _lnkGiris.Text = "Zaten hesabın var mı?  <b><color=0,120,212>Giriş yap</color></b>";
+        Baglanti(_lnkGiris, () => PanelGoster(kayit: false));
+
+        Diz(_pnlKayit,
+            Etiket("Hesap oluştur ✨", 20f, Koyu, kalin: true), Bosluk(2),
+            Etiket("Satış personeli hesabı açılır. Yönetici onayladıktan sonra giriş yapabilirsin.", 10f, Gri), Bosluk(16),
+            Etiket("AD SOYAD", 9.5f, Gri, kalin: true),
+            CizgiliMetin(_txtAdSoyad, "Adınız ve soyadınız"), Bosluk(10),
+            Etiket("KULLANICI ADI", 9.5f, Gri, kalin: true),
+            CizgiliMetin(_txtYeniKullanici, "ör. ayse.yilmaz"), Bosluk(10),
+            Etiket("ŞİFRE", 9.5f, Gri, kalin: true), _yeniSifre,
+            Etiket("ŞİFRE (TEKRAR)", 9.5f, Gri, kalin: true), _yeniSifreTekrar, Bosluk(12),
+            _btnKayit, Bosluk(12), _lnkGiris, Bosluk(8), _lblKayitDurum);
 
         // Sağ üstte kapatma düğmesi
         _btnKapat.Font = new Font("Segoe UI", 12f);
@@ -165,14 +234,6 @@ public class GirisForm : Form
         _btnKapat.MouseLeave += (s, e) => { _btnKapat.BackColor = Zemin; _btnKapat.ForeColor = Gri; };
         _btnKapat.Click += (s, e) => Close();
 
-        // Sekme (Tab) sırası: kullanıcı adı → şifre → giriş düğmesi
-        _kutuKullanici.TabIndex = 0;
-        _sifre.TabIndex = 1;
-        _btnGiris.TabIndex = 2;
-        foreach (Control kontrol in _sag.Controls)
-            if (kontrol is not (CizgiliKutu or SifreKutusu or ModernDugme))
-                kontrol.TabStop = false;
-
         Controls.Add(_sag);
         Controls.Add(_sol);
         Controls.Add(_btnKapat);
@@ -182,6 +243,55 @@ public class GirisForm : Form
         // Kenarlıksız pencere sol panelden ve boş alanlardan sürüklenerek taşınabilir
         _sol.MouseDown += Surukle;
         _sag.MouseDown += Surukle;
+        PanelleriYerlestir();
+    }
+
+    // ---------------------------------------------------------------- Panel geçişi
+
+    private void PanelleriYerlestir()
+    {
+        int w = _sag.ClientSize.Width;
+        int h = _sag.ClientSize.Height;
+        _pnlGiris.Bounds = new Rectangle((int)(-_kayma * w), 0, w, h);
+        _pnlKayit.Bounds = new Rectangle((int)((1 - _kayma) * w), 0, w, h);
+    }
+
+    /// <summary>Giriş ve kayıt panelleri arasında yatay kayarak geçiş.</summary>
+    private void PanelGoster(bool kayit)
+    {
+        if (_sifre.Mesgul || _yeniSifreTekrar.Mesgul || _kapaniyor)
+            return;
+        _kaymaHedefi = kayit ? 1 : 0;
+        _pnlGiris.Visible = true;
+        _pnlKayit.Visible = true;
+        AcceptButton = kayit ? _btnKayit : _btnGiris;
+        _sonKare = DateTime.Now;
+        _kaydir.Start();
+    }
+
+    private void KaydirmaIlerle()
+    {
+        var simdi = DateTime.Now;
+        float dt = Math.Clamp((float)(simdi - _sonKare).TotalSeconds, 0.001f, 0.05f);
+        _sonKare = simdi;
+
+        _kayma += (_kaymaHedefi - _kayma) * (1 - MathF.Exp(-14f * dt));
+        if (Math.Abs(_kaymaHedefi - _kayma) < 0.002f)
+        {
+            _kayma = _kaymaHedefi;
+            _kaydir.Stop();
+            bool kayit = _kayma > 0.5f;
+            _pnlGiris.Visible = !kayit;
+            _pnlKayit.Visible = kayit;
+            if (kayit)
+                _txtAdSoyad.Focus();
+            else if (_txtKullanici.Text.Length > 0)
+                _sifre.Focus();
+            else
+                _txtKullanici.Focus();
+        }
+        PanelleriYerlestir();
+        _sag.Update();
     }
 
     // ---------------------------------------------------------------- Giriş
@@ -194,13 +304,13 @@ public class GirisForm : Form
         string ad = _txtKullanici.Text.Trim();
         if (ad.Length == 0)
         {
-            DurumYaz("Kullanıcı adını girin.", SifreKutusu.HataRengi);
+            DurumYaz(_lblDurum, "Kullanıcı adını girin.", SifreKutusu.HataRengi);
             _txtKullanici.Focus();
             return;
         }
         if (_sifre.Sifre.Length == 0)
         {
-            DurumYaz("Şifrenizi girin.", Gri);
+            DurumYaz(_lblDurum, "Şifrenizi girin.", Gri);
             _sifre.Focus();
             return;
         }
@@ -208,12 +318,13 @@ public class GirisForm : Form
         try
         {
             UseWaitCursor = true;
-            var kullanici = _servis.GirisYap(ad, _sifre.Sifre);
+            _servis.GirisYap(ad, _sifre.Sifre);
             UseWaitCursor = false;
 
-            DurumYaz($"<b>Giriş başarılı.</b> Hoş geldin, {kullanici.AdSoyad}!", SifreKutusu.BasariRengi);
+            DurumYaz(_lblDurum, "<b>Giriş başarılı.</b>", SifreKutusu.BasariRengi);
             _txtKullanici.Enabled = false;
             _btnGiris.Enabled = false;
+            _lnkKayit.Enabled = false;
             _sifre.BasariGoster();
         }
         catch (IsKuraliException ex)
@@ -223,7 +334,7 @@ public class GirisForm : Form
             int kalan = HakSayisi - _hataliDeneme;
             if (kalan > 0)
             {
-                DurumYaz($"<b>{ex.Message}</b><br>Kalan deneme hakkı: {kalan}", SifreKutusu.HataRengi);
+                DurumYaz(_lblDurum, $"<b>{ex.Message}</b><br>Kalan deneme hakkı: {kalan}", SifreKutusu.HataRengi);
             }
             else
             {
@@ -242,13 +353,13 @@ public class GirisForm : Form
     }
 
     /// <summary>
-    /// Onay işareti ekranda dururken ana ekran arka planda hazırlanır. Ana ekran açılınca
+    /// Onay işareti ekranda dururken ana ekran hazırlanır. Ana ekran açılınca
     /// bu pencere <see cref="SolarakKapat"/> ile kapanır (araya ikinci bir yükleme ekranı girmez).
     /// </summary>
     private void AnaEkraniHazirla()
     {
         Basarili = true;
-        DurumYaz($"<b>Hoş geldin, {Oturum.Aktif?.AdSoyad}!</b><br>Ekranlar hazırlanıyor...", SifreKutusu.BasariRengi);
+        DurumYaz(_lblDurum, $"<b>Hoş geldin, {Oturum.Aktif?.AdSoyad}!</b><br>Ana ekran açılıyor...", SifreKutusu.BasariRengi);
         UseWaitCursor = true;
         BeginInvoke(new Action(() =>
         {
@@ -264,6 +375,79 @@ public class GirisForm : Form
         _solma.Start();
     }
 
+    // ---------------------------------------------------------------- Kayıt
+
+    private void KayitOl()
+    {
+        if (_yeniSifreTekrar.Mesgul || _yeniSifre.Mesgul)
+            return;
+
+        if (string.IsNullOrWhiteSpace(_txtAdSoyad.Text))
+        {
+            DurumYaz(_lblKayitDurum, "Ad soyad girin.", SifreKutusu.HataRengi);
+            _txtAdSoyad.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_txtYeniKullanici.Text))
+        {
+            DurumYaz(_lblKayitDurum, "Bir kullanıcı adı seçin.", SifreKutusu.HataRengi);
+            _txtYeniKullanici.Focus();
+            return;
+        }
+        if (_yeniSifre.Sifre.Length < 6)
+        {
+            DurumYaz(_lblKayitDurum, "<b>Şifre en az 6 karakter olmalı.</b>", SifreKutusu.HataRengi);
+            _yeniSifre.HataGoster();
+            return;
+        }
+        if (_yeniSifre.Sifre != _yeniSifreTekrar.Sifre)
+        {
+            DurumYaz(_lblKayitDurum, "<b>Şifreler birbiriyle aynı değil.</b> Tekrar girin.", SifreKutusu.HataRengi);
+            _yeniSifreTekrar.HataGoster();
+            return;
+        }
+
+        try
+        {
+            _servis.KayitOl(_txtAdSoyad.Text, _txtYeniKullanici.Text, _yeniSifre.Sifre);
+            DurumYaz(_lblKayitDurum, "<b>Hesabın oluşturuldu!</b><br>Yönetici onayladıktan sonra giriş yapabilirsin.", SifreKutusu.BasariRengi);
+            _btnKayit.Enabled = false;
+            _yeniSifre.BasariGoster();
+            _yeniSifreTekrar.BasariGoster();
+        }
+        catch (Exception ex) when (ex is IsKuraliException or DogrulamaException)
+        {
+            DurumYaz(_lblKayitDurum, $"<b>{ex.Message}</b>", SifreKutusu.HataRengi);
+        }
+        catch (Exception ex)
+        {
+            Mesaj.Hata(ex);
+        }
+    }
+
+    /// <summary>Kayıt başarılı: kısa bir bekleyişten sonra girişe dön, kullanıcı adını hazır yaz.</summary>
+    private void KayittanGirise()
+    {
+        var bekle = new System.Windows.Forms.Timer { Interval = 1400 };
+        bekle.Tick += (s, e) =>
+        {
+            bekle.Stop();
+            bekle.Dispose();
+            _txtKullanici.Text = _txtYeniKullanici.Text.Trim().ToLowerInvariant();
+            DurumYaz(_lblDurum, "Hesabın oluşturuldu, yönetici onayından sonra giriş yapabilirsin.", SifreKutusu.BasariRengi);
+
+            _txtAdSoyad.Text = _txtYeniKullanici.Text = string.Empty;
+            _yeniSifre.Temizle();
+            _yeniSifreTekrar.Temizle();
+            _btnKayit.Enabled = true;
+            DurumYaz(_lblKayitDurum, " ", Gri);
+            PanelGoster(kayit: false);
+        };
+        bekle.Start();
+    }
+
+    // ---------------------------------------------------------------- Yardımcılar
+
     private void KilidiGuncelle()
     {
         int kalan = (int)Math.Ceiling((_kilitBitis - DateTime.Now).TotalSeconds);
@@ -272,16 +456,16 @@ public class GirisForm : Form
             _kilit.Stop();
             _hataliDeneme = 0;
             _btnGiris.Enabled = true;
-            DurumYaz("Tekrar deneyebilirsiniz.", Gri);
+            DurumYaz(_lblDurum, "Tekrar deneyebilirsiniz.", Gri);
             return;
         }
-        DurumYaz($"<b>Çok fazla hatalı deneme.</b><br>{kalan} saniye sonra tekrar deneyin.", SifreKutusu.HataRengi);
+        DurumYaz(_lblDurum, $"<b>Çok fazla hatalı deneme.</b><br>{kalan} saniye sonra tekrar deneyin.", SifreKutusu.HataRengi);
     }
 
-    private void DurumYaz(string metin, Color renk)
+    private static void DurumYaz(LabelControl etiket, string metin, Color renk)
     {
-        _lblDurum.Appearance.ForeColor = renk;
-        _lblDurum.Text = metin;
+        etiket.Appearance.ForeColor = renk;
+        etiket.Text = metin;
     }
 
     private void CapsLockKontrol()
@@ -292,7 +476,7 @@ public class GirisForm : Form
     {
         if (_kapaniyor)
         {
-            Opacity = Math.Max(0, Opacity - 0.09);
+            Opacity = Math.Max(0, Opacity - 0.12);
             if (Opacity <= 0)
             {
                 _solma.Stop();
@@ -351,6 +535,7 @@ public class GirisForm : Form
         {
             _solma.Dispose();
             _kilit.Dispose();
+            _kaydir.Dispose();
         }
         base.Dispose(disposing);
     }

@@ -64,7 +64,8 @@ public class KullaniciListeForm : XtraForm
         _lblBilgi.Text =
             "<b>Yönetici:</b> tüm ekranlar ve işlemler.   " +
             "<b>Satış personeli:</b> satış yapar, müşteri ekler ve düzenler; ürün, stok, kategori/marka değiştiremez, satış iptal edemez, müşteri silemez.<br>" +
-            "<color=150,150,150>Şifreler veritabanında açık olarak değil, PBKDF2 ile özetlenmiş (hash) olarak saklanır. Pasif hesaplar giriş yapamaz.</color>";
+            "<color=150,150,150>Giriş ekranından kayıt olanlar \"Onay bekliyor\" olarak gelir, \"Onayla\" ile girişe açılır. " +
+            "Şifreler veritabanında açık olarak değil, PBKDF2 ile özetlenmiş (hash) olarak saklanır.</color>";
 
         TabloyuKur();
 
@@ -92,7 +93,7 @@ public class KullaniciListeForm : XtraForm
         Sutun(nameof(Kullanici.KullaniciAdi), "Kullanıcı Adı", 160);
         var colRol = Sutun("RolRozeti", "Rol", 150);
         colRol.UnboundDataType = typeof(string);
-        var colDurum = Sutun("DurumRozeti", "Durum", 110);
+        var colDurum = Sutun("DurumRozeti", "Durum", 130);
         colDurum.UnboundDataType = typeof(string);
         var colSonGiris = Sutun(nameof(Kullanici.SonGiris), "Son Giriş", 170);
         colSonGiris.DisplayFormat.FormatType = FormatType.DateTime;
@@ -104,9 +105,13 @@ public class KullaniciListeForm : XtraForm
         GridGorunum.Rozet(_view, colRol, satir => satir is Kullanici k
             ? (k.RolAdi, k.Rol == KullaniciRolu.Yonetici ? GridGorunum.Mor : GridGorunum.Mavi)
             : null);
-        GridGorunum.Rozet(_view, colDurum, satir => satir is Kullanici k
-            ? (k.Aktif ? ("Aktif", GridGorunum.Yesil) : ("Pasif", GridGorunum.Gri))
-            : null);
+        GridGorunum.Rozet(_view, colDurum, satir => satir switch
+        {
+            Kullanici { Aktif: true } => ("Aktif", GridGorunum.Yesil),
+            Kullanici k when KullaniciServis.OnayBekliyor(k) => ("Onay bekliyor", GridGorunum.Turuncu),
+            Kullanici => ("Pasif", GridGorunum.Gri),
+            _ => null
+        });
         GridGorunum.BosMesaj(_view, "Kayıtlı kullanıcı yok");
 
         // Giriş yapan kişi "(siz)" olarak işaretlenir, hiç giriş yapmamışlar belirtilir
@@ -159,7 +164,8 @@ public class KullaniciListeForm : XtraForm
         _btnDuzenle.Enabled = k is not null;
         _btnAktiflik.Enabled = k is not null && !kendisi;
         _btnSil.Enabled = k is not null && !kendisi;
-        _btnAktiflik.Text = k is { Aktif: false } ? "Aktif Yap" : "Pasif Yap";
+        _btnAktiflik.Text = k is null || k.Aktif ? "Pasif Yap"
+                          : KullaniciServis.OnayBekliyor(k) ? "Onayla" : "Aktif Yap";
         _btnAktiflik.ImageOptions.ImageUri.Uri = k is { Aktif: false } ? "Apply" : "Cancel";
     }
 
@@ -176,11 +182,17 @@ public class KullaniciListeForm : XtraForm
     {
         if (Secili() is not { } k)
             return;
-        string islem = k.Aktif ? "pasif yapılsın" : "tekrar aktif yapılsın";
+        string islem = k.Aktif ? "pasif yapılsın"
+                     : KullaniciServis.OnayBekliyor(k) ? "onaylanıp girişe açılsın" : "tekrar aktif yapılsın";
         if (!Mesaj.Onay($"{k.AdSoyad} ({k.KullaniciAdi}) hesabı {islem} mı?"))
             return;
+        bool onay = KullaniciServis.OnayBekliyor(k);
         if (Mesaj.Calistir(() => _servis.AktiflikDegistir(k.Id)))
+        {
             Yukle();
+            if (onay)
+                Bildirim.Goster("Hesap onaylandı", $"{k.AdSoyad} artık giriş yapabilir.");
+        }
     }
 
     private void Sil()
