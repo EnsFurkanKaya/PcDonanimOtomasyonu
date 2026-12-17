@@ -34,6 +34,11 @@ public class GirisForm : Form
     private readonly System.Windows.Forms.Timer _solma = new() { Interval = 15 };
     private readonly System.Windows.Forms.Timer _kilit = new() { Interval = 250 };
 
+    /// <summary>Giriş doğrulandı ve onay animasyonu bitti; ana ekran hazırlanabilir.</summary>
+    public event EventHandler? GirisBasarili;
+
+    public bool Basarili { get; private set; }
+
     private int _hataliDeneme;
     private DateTime _kilitBitis;
     private bool _kapaniyor;
@@ -56,7 +61,7 @@ public class GirisForm : Form
         _kilit.Tick += (s, e) => KilidiGuncelle();
         _btnGiris.Click += (s, e) => GirisYap();
         _sifre.HataAnimasyonuBitti += (s, e) => _sifre.Focus();
-        _sifre.BasariAnimasyonuBitti += (s, e) => { _kapaniyor = true; _solma.Start(); };
+        _sifre.BasariAnimasyonuBitti += (s, e) => AnaEkraniHazirla();
         _sifre.SifreDegisti += (s, e) => CapsLockKontrol();
         KeyUp += (s, e) => CapsLockKontrol();
         Shown += (s, e) =>
@@ -158,7 +163,7 @@ public class GirisForm : Form
         _btnKapat.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _btnKapat.MouseEnter += (s, e) => { _btnKapat.BackColor = SifreKutusu.HataRengi; _btnKapat.ForeColor = Color.White; };
         _btnKapat.MouseLeave += (s, e) => { _btnKapat.BackColor = Zemin; _btnKapat.ForeColor = Gri; };
-        _btnKapat.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
+        _btnKapat.Click += (s, e) => Close();
 
         // Sekme (Tab) sırası: kullanıcı adı → şifre → giriş düğmesi
         _kutuKullanici.TabIndex = 0;
@@ -236,6 +241,29 @@ public class GirisForm : Form
         }
     }
 
+    /// <summary>
+    /// Onay işareti ekranda dururken ana ekran arka planda hazırlanır. Ana ekran açılınca
+    /// bu pencere <see cref="SolarakKapat"/> ile kapanır (araya ikinci bir yükleme ekranı girmez).
+    /// </summary>
+    private void AnaEkraniHazirla()
+    {
+        Basarili = true;
+        DurumYaz($"<b>Hoş geldin, {Oturum.Aktif?.AdSoyad}!</b><br>Ekranlar hazırlanıyor...", SifreKutusu.BasariRengi);
+        UseWaitCursor = true;
+        BeginInvoke(new Action(() =>
+        {
+            Update();   // yazı ekrana çizilsin, sonra hazırlık başlasın
+            GirisBasarili?.Invoke(this, EventArgs.Empty);
+        }));
+    }
+
+    public void SolarakKapat()
+    {
+        TopMost = false;
+        _kapaniyor = true;
+        _solma.Start();
+    }
+
     private void KilidiGuncelle()
     {
         int kalan = (int)Math.Ceiling((_kilitBitis - DateTime.Now).TotalSeconds);
@@ -268,7 +296,6 @@ public class GirisForm : Form
             if (Opacity <= 0)
             {
                 _solma.Stop();
-                DialogResult = DialogResult.OK;
                 Close();
             }
         }

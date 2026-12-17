@@ -43,18 +43,34 @@ internal static class Program
 
         SplashScreenManager.CloseForm(false);
 
-        // Giriş yapılmadan ana ekran açılmaz
-        using (var giris = new GirisForm())
+        // Giriş yapılmadan ana ekran açılmaz. Giriş başarılı olunca ana ekran, giriş penceresi
+        // açıkken hazırlanır; ana ekran görününce giriş penceresi solarak kapanır.
+        var baglam = new ApplicationContext();
+        var giris = new GirisForm();
+        giris.FormClosed += (s, e) =>
         {
-            if (giris.ShowDialog() != DialogResult.OK)
-                return;
-        }
-
-        // Ekranlar arka planda hazırlanırken açılış ekranı tekrar gösterilir
-        AcilisEkraniniGoster("Ekranlar hazırlanıyor...");
-        var anaForm = new AnaForm();
-        anaForm.Shown += (s, e) => SplashScreenManager.CloseForm(false);
-        Application.Run(anaForm);
+            if (!giris.Basarili)
+                baglam.ExitThread();   // giriş yapılmadan kapatıldı
+        };
+        giris.GirisBasarili += (s, e) =>
+        {
+            giris.TopMost = true;      // hazırlanırken giriş penceresi önde kalsın
+            try
+            {
+                var anaForm = new AnaForm();
+                anaForm.FormClosed += (s2, e2) => baglam.ExitThread();
+                anaForm.Shown += (s2, e2) => giris.SolarakKapat();
+                anaForm.Show();
+            }
+            catch (Exception ex)
+            {
+                giris.TopMost = false;
+                Mesaj.Hata(ex);
+                baglam.ExitThread();
+            }
+        };
+        giris.Show();
+        Application.Run(baglam);
     }
 
     /// <summary>Uzun işlemler sırasında gösterilen Fluent açılış ekranı.</summary>
